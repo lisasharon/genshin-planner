@@ -4,6 +4,13 @@
   padding: 24px 0 64px;
 }
 
+.topbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
 .tabs {
   position: sticky;
   top: 0;
@@ -565,7 +572,7 @@ button {
   flex-wrap: wrap;
   gap: 10px;
   align-items: center;
-  margin-top: 16px;
+  justify-content: flex-end;
 }
 
 .account-link {
@@ -577,7 +584,13 @@ button {
 }
 
 .auth-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding-top: 48px;
+  padding-bottom: 48px;
 }
 
 .auth-card {
@@ -634,6 +647,16 @@ button {
   .tabs {
     margin-left: -4px;
     margin-right: -4px;
+  }
+
+  .topbar {
+    margin-bottom: 10px;
+  }
+
+  .account-bar .empty-hint {
+    width: 100%;
+    margin: 0;
+    text-align: right;
   }
 
   .banner-card {

@@ -478,18 +478,7 @@ export default function App() {
 
   return (
     <div className="page">
-      <header className="hero">
-        <p className="eyebrow">原神小助手</p>
-        <h1>原神小助手</h1>
-        <p className="lede">
-          {accountEmail ? '勾选和角色等级会保存在这个账号里。' : '勾选和角色等级会保存在本机。登录后会改存到账号。'}
-          配队按当前这期深境螺旋和幻想真境剧诗的机制来排，并优先使用已经培养的角色。
-        </p>
-        <div className="hero-meta">
-          <span>已选 {owned.length} / {CHARACTERS.length}</span>
-          <span>{ABYSS.period}</span>
-          <span>{THEATER.period}</span>
-        </div>
+      <div className="topbar">
         <div className="account-bar">
           {accountEmail ? (
             <>
@@ -503,6 +492,19 @@ export default function App() {
               {!authConfigured && authReady && <span className="empty-hint">登录还没有配置好</span>}
             </>
           )}
+        </div>
+      </div>
+      <header className="hero">
+        <p className="eyebrow">原神小助手</p>
+        <h1>原神小助手</h1>
+        <p className="lede">
+          {accountEmail ? '勾选和角色等级会保存在这个账号里。' : '勾选和角色等级会保存在本机。登录后会改存到账号。'}
+          配队按当前这期深境螺旋和幻想真境剧诗的机制来排，并优先使用已经培养的角色。
+        </p>
+        <div className="hero-meta">
+          <span>已选 {owned.length} / {CHARACTERS.length}</span>
+          <span>{ABYSS.period}</span>
+          <span>{THEATER.period}</span>
         </div>
       </header>
 
