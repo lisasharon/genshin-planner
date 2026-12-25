@@ -1,8 +1,8 @@
 :root {
-  color: #f4efe4;
+  color: #2c261c;
   background:
-    radial-gradient(circle at top, rgba(228, 201, 138, 0.16), transparent 32%),
-    linear-gradient(180deg, #101826 0%, #0b1018 100%);
+    radial-gradient(circle at top, rgba(255, 214, 120, 0.42), transparent 36%),
+    linear-gradient(180deg, #f7f1e4 0%, #efe4cc 100%);
   font-family: "Noto Sans SC", "PingFang SC", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
