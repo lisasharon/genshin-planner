@@ -61,6 +61,29 @@ function levelLabel(level: number) {
   return LEVEL_OPTIONS.find((item) => item.value === level)?.label ?? `${level}级`
 }
 
+function FoldToggle({
+  open,
+  controls,
+  onClick,
+}: {
+  open: boolean
+  controls: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      className="ghost fold-toggle"
+      aria-expanded={open}
+      aria-controls={controls}
+      aria-label={open ? '收起' : '展开'}
+      onClick={onClick}
+    >
+      <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+    </button>
+  )
+}
+
 function Avatar({ character }: { character: Character }) {
   const [failed, setFailed] = useState(false)
   const element = ELEMENTS.find((item) => item.id === character.element)
@@ -233,15 +256,7 @@ function LineupCard({ lineup, floor, index }: { lineup: { first: TeamPlan; secon
           <h3>{label}</h3>
           <span className={lineup.viable ? 'badge ok' : 'badge warn'}>{lineup.viable ? '可打满星' : '过渡配置'}</span>
         </div>
-        <button
-          type="button"
-          className="ghost fold-toggle"
-          aria-expanded={open}
-          aria-controls={detailsId}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? '收起' : '展开'}
-        </button>
+        <FoldToggle open={open} controls={detailsId} onClick={() => setOpen((value) => !value)} />
       </header>
       {open && (
         <div id={detailsId} className="lineup-halves">
@@ -435,15 +450,7 @@ export default function App() {
           <section className="panel mine-panel">
             <div className="panel-head">
               <h2>我的角色</h2>
-              <button
-                type="button"
-                className="ghost fold-toggle"
-                aria-expanded={mineOpen}
-                aria-controls="mine-details"
-                onClick={() => setMineOpen((open) => !open)}
-              >
-                {mineOpen ? '收起' : '展开'}
-              </button>
+              <FoldToggle open={mineOpen} controls="mine-details" onClick={() => setMineOpen((open) => !open)} />
             </div>
             {mineOpen && (
               <div id="mine-details" className="panel-body">
@@ -476,15 +483,7 @@ export default function App() {
           <section className="panel roster">
             <div className="panel-head">
               <h2>全部角色</h2>
-              <button
-                type="button"
-                className="ghost fold-toggle"
-                aria-expanded={rosterOpen}
-                aria-controls="roster-details"
-                onClick={() => setRosterOpen((open) => !open)}
-              >
-                {rosterOpen ? '收起' : '展开'}
-              </button>
+              <FoldToggle open={rosterOpen} controls="roster-details" onClick={() => setRosterOpen((open) => !open)} />
             </div>
             {rosterOpen && (
               <div id="roster-details" className="panel-body">
@@ -540,15 +539,11 @@ export default function App() {
                         <button type="button" className="ghost" onClick={() => toggleElement(element.id, selectedCount !== allIds.length)}>
                           {selectedCount === allIds.length ? '取消本元素' : '全选本元素'}
                         </button>
-                        <button
-                          type="button"
-                          className="ghost fold-toggle"
-                          aria-expanded={open}
-                          aria-controls={`element-${element.id}`}
+                        <FoldToggle
+                          open={open}
+                          controls={`element-${element.id}`}
                           onClick={() => setElementOpen((current) => ({ ...current, [element.id]: !current[element.id] }))}
-                        >
-                          {open ? '收起' : '展开'}
-                        </button>
+                        />
                       </header>
                       {open && (
                         <div id={`element-${element.id}`}>
@@ -672,15 +667,11 @@ export default function App() {
                 <div key={group.title} className="banner-group">
                   <div className="panel-head">
                     <h2>{group.title}</h2>
-                    <button
-                      type="button"
-                      className="ghost fold-toggle"
-                      aria-expanded={open}
-                      aria-controls={`${key}-banner-details`}
+                    <FoldToggle
+                      open={open}
+                      controls={`${key}-banner-details`}
                       onClick={() => setBannerOpen((current) => ({ ...current, [key]: !current[key] }))}
-                    >
-                      {open ? '收起' : '展开'}
-                    </button>
+                    />
                   </div>
                   {open && (
                     <div id={`${key}-banner-details`}>
@@ -731,15 +722,7 @@ export default function App() {
             <p className="eyebrow">{ABYSS.version}</p>
             <div className="panel-head">
               <h2>{ABYSS.title}</h2>
-              <button
-                type="button"
-                className="ghost fold-toggle"
-                aria-expanded={abyssOpen}
-                aria-controls="abyss-details"
-                onClick={() => setAbyssOpen((open) => !open)}
-              >
-                {abyssOpen ? '收起' : '展开'}
-              </button>
+              <FoldToggle open={abyssOpen} controls="abyss-details" onClick={() => setAbyssOpen((open) => !open)} />
             </div>
             {abyssOpen && (
               <div id="abyss-details" className="panel-body">
@@ -773,15 +756,7 @@ export default function App() {
             <article className="panel">
               <div className="panel-head">
                 <h2>深境螺旋推荐</h2>
-                <button
-                  type="button"
-                  className="ghost fold-toggle"
-                  aria-expanded={abyssTeamsOpen}
-                  aria-controls="abyss-teams"
-                  onClick={() => setAbyssTeamsOpen((open) => !open)}
-                >
-                  {abyssTeamsOpen ? '收起' : '展开'}
-                </button>
+                <FoldToggle open={abyssTeamsOpen} controls="abyss-teams" onClick={() => setAbyssTeamsOpen((open) => !open)} />
               </div>
               {abyssTeamsOpen && (
                 <div id="abyss-teams" className="panel-body">
@@ -803,15 +778,11 @@ export default function App() {
                             第{floor.floor}层
                             {viableCount > 0 ? ` · 最强 ${viableCount} 套可打满星` : ' · 暂无满星阵容'}
                           </h3>
-                          <button
-                            type="button"
-                            className="ghost fold-toggle"
-                            aria-expanded={open}
-                            aria-controls={`floor-${floor.floor}-lineups`}
+                          <FoldToggle
+                            open={open}
+                            controls={`floor-${floor.floor}-lineups`}
                             onClick={() => setFloorOpen((current) => ({ ...current, [floor.floor]: !open }))}
-                          >
-                            {open ? '收起' : '展开'}
-                          </button>
+                          />
                         </div>
                         {open && (
                           <div id={`floor-${floor.floor}-lineups`}>
@@ -834,15 +805,7 @@ export default function App() {
             <p className="eyebrow">限定火、水、岩</p>
             <div className="panel-head">
               <h2>{THEATER.title}</h2>
-              <button
-                type="button"
-                className="ghost fold-toggle"
-                aria-expanded={theaterOpen}
-                aria-controls="theater-details"
-                onClick={() => setTheaterOpen((open) => !open)}
-              >
-                {theaterOpen ? '收起' : '展开'}
-              </button>
+              <FoldToggle open={theaterOpen} controls="theater-details" onClick={() => setTheaterOpen((open) => !open)} />
             </div>
             {theaterOpen && (
               <div id="theater-details" className="panel-body">
@@ -894,15 +857,7 @@ export default function App() {
             <article className="panel">
               <div className="panel-head">
                 <h2>幻想真境剧诗推荐</h2>
-                <button
-                  type="button"
-                  className="ghost fold-toggle"
-                  aria-expanded={theaterTeamsOpen}
-                  aria-controls="theater-teams"
-                  onClick={() => setTheaterTeamsOpen((open) => !open)}
-                >
-                  {theaterTeamsOpen ? '收起' : '展开'}
-                </button>
+                <FoldToggle open={theaterTeamsOpen} controls="theater-teams" onClick={() => setTheaterTeamsOpen((open) => !open)} />
               </div>
               {theaterTeamsOpen && (
                 <div id="theater-teams" className="panel-body">
