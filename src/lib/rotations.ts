@@ -76,7 +76,6 @@ const SKILL: Record<string, string> = {
 
 function skillOf(character: Character) {
   if (SKILL[character.id]) return SKILL[character.id]
-  if (character.id.startsWith('traveler-')) return '开元素战技和元素爆发'
   if (character.roles.includes('shielder')) return '开元素战技开盾'
   if (character.roles.includes('healer')) return '开元素战技或元素爆发治疗'
   if (character.roles.includes('dps')) return '开元素战技和元素爆发后站场输出'

@@ -31,14 +31,18 @@ type StatFilter =
   | { kind: 'rarity'; rarity: 4 | 5 }
   | { kind: 'element'; element: Element }
 
+const KNOWN_CHARACTER_IDS = new Set(CHARACTERS.map((character) => character.id))
+
 function parseOwned(value: unknown) {
-  return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []
+  return Array.isArray(value) ? value.filter((id) => typeof id === 'string' && KNOWN_CHARACTER_IDS.has(id)) : []
 }
 
 function parseLevels(value: unknown): CharacterLevels {
   if (!value || typeof value !== 'object') return {}
   return Object.fromEntries(
-    Object.entries(value as Record<string, unknown>).filter((entry): entry is [string, number] => typeof entry[1] === 'number'),
+    Object.entries(value as Record<string, unknown>).filter((entry): entry is [string, number] => (
+      typeof entry[1] === 'number' && KNOWN_CHARACTER_IDS.has(entry[0])
+    )),
   )
 }
 
@@ -79,7 +83,9 @@ function FoldToggle({
       aria-label={open ? '收起' : '展开'}
       onClick={onClick}
     >
-      <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+      <svg className="fold-arrow" viewBox="0 0 12 12" aria-hidden="true">
+        <path d="M2.1 4.15 6 8.05 9.9 4.15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </button>
   )
 }

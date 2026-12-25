@@ -39,7 +39,6 @@ function c(
 }
 
 export const CHARACTERS: Character[] = [
-  c('traveler-pyro', '旅行者（火）', 'pyro', 5, '单手剑', ['subdps', 'support'], 4, ['pyro'], 'PlayerBoy'),
   c('diluc', '迪卢克', 'pyro', 5, '双手剑', ['dps'], 6, ['pyro', 'claymore'], 'Diluc'),
   c('amber', '安柏', 'pyro', 4, '弓', ['subdps'], 3, ['pyro', 'bow'], 'Ambor'),
   c('xiangling', '香菱', 'pyro', 4, '长柄武器', ['subdps'], 8, ['pyro', 'offield'], 'Xiangling'),
@@ -59,7 +58,6 @@ export const CHARACTERS: Character[] = [
   c('durin', '杜林', 'pyro', 5, '单手剑', ['subdps', 'support'], 8, ['pyro', 'offield'], 'Durin'),
   c('nicole', '尼可', 'pyro', 5, '法器', ['support', 'shielder'], 8, ['pyro', 'shield', 'atk'], 'Nicole'),
 
-  c('traveler-hydro', '旅行者（水）', 'hydro', 5, '单手剑', ['subdps', 'support'], 4, ['hydro'], 'PlayerBoy'),
   c('barbara', '芭芭拉', 'hydro', 4, '法器', ['healer'], 4, ['hydro', 'heal'], 'Barbara'),
   c('xingqiu', '行秋', 'hydro', 4, '单手剑', ['subdps'], 8, ['hydro', 'offield'], 'Xingqiu'),
   c('mona', '莫娜', 'hydro', 5, '法器', ['support', 'subdps'], 7, ['hydro'], 'Mona'),
@@ -78,7 +76,6 @@ export const CHARACTERS: Character[] = [
   c('columbina', '哥伦比娅', 'hydro', 5, '法器', ['support', 'subdps', 'healer'], 10, ['hydro', 'heal', 'lunar'], 'Columbina'),
   c('vodyanitsa', '沃雅妮莎', 'hydro', 5, '法器', ['healer', 'support'], 8, ['hydro', 'heal', 'stellar'], 'Vodyanitsa'),
 
-  c('traveler-anemo', '旅行者（风）', 'anemo', 5, '单手剑', ['support'], 4, ['anemo', 'swirl'], 'PlayerBoy'),
   c('jean', '琴', 'anemo', 5, '单手剑', ['healer', 'support'], 6, ['anemo', 'heal', 'swirl'], 'Qin'),
   c('venti', '温迪', 'anemo', 5, '弓', ['support', 'subdps'], 7, ['anemo', 'swirl', 'group', 'bow'], 'Venti'),
   c('sucrose', '砂糖', 'anemo', 4, '法器', ['support'], 8, ['anemo', 'swirl', 'group'], 'Sucrose'),
@@ -99,7 +96,6 @@ export const CHARACTERS: Character[] = [
   c('prune', '布伦妮', 'anemo', 4, '法器', ['support'], 6, ['anemo', 'swirl'], 'Prune'),
   c('vesna', '薇斯纳', 'anemo', 5, '单手剑', ['dps'], 8, ['anemo', 'stellar-swirl'], 'Vesna'),
 
-  c('traveler-electro', '旅行者（雷）', 'electro', 5, '单手剑', ['support', 'subdps'], 4, ['electro'], 'PlayerBoy'),
   c('lisa', '丽莎', 'electro', 4, '法器', ['subdps'], 3, ['electro'], 'Lisa'),
   c('razor', '雷泽', 'electro', 4, '双手剑', ['dps'], 4, ['electro', 'claymore'], 'Razor'),
   c('beidou', '北斗', 'electro', 4, '双手剑', ['subdps', 'shielder'], 6, ['electro', 'shield', 'claymore'], 'Beidou'),
@@ -123,7 +119,6 @@ export const CHARACTERS: Character[] = [
   c('valeriy', '瓦列里', 'electro', 4, '单手剑', ['shielder', 'support'], 6, ['electro', 'shield'], 'Valeriy'),
   c('danica', '达妮卡', 'electro', 5, '双手剑', ['support', 'shielder', 'subdps'], 8, ['electro', 'shield', 'stellar-conduct', 'claymore'], 'Danica'),
 
-  c('traveler-dendro', '旅行者（草）', 'dendro', 5, '单手剑', ['support', 'subdps'], 5, ['dendro'], 'PlayerBoy'),
   c('collei', '柯莱', 'dendro', 4, '弓', ['subdps'], 4, ['dendro', 'bow'], 'Collei'),
   c('tighnari', '提纳里', 'dendro', 5, '弓', ['dps'], 7, ['dendro', 'bow'], 'Tighnari'),
   c('nahida', '纳西妲', 'dendro', 5, '法器', ['support', 'subdps'], 9, ['dendro'], 'Nahida'),
@@ -137,7 +132,6 @@ export const CHARACTERS: Character[] = [
   c('lauma', '菈乌玛', 'dendro', 5, '法器', ['support', 'healer'], 8, ['dendro', 'heal', 'lunar'], 'Lauma'),
   c('nefer', '奈芙尔', 'dendro', 5, '法器', ['dps'], 8, ['dendro', 'lunar'], 'Nefer'),
 
-  c('traveler-cryo', '旅行者（冰）', 'cryo', 5, '单手剑', ['dps', 'support'], 6, ['cryo', 'stellar-conduct', 'stellar-swirl'], 'PlayerBoy'),
   c('kaeya', '凯亚', 'cryo', 4, '单手剑', ['subdps'], 4, ['cryo'], 'Kaeya'),
   c('qiqi', '七七', 'cryo', 5, '单手剑', ['healer'], 5, ['cryo', 'heal'], 'Qiqi'),
   c('chongyun', '重云', 'cryo', 4, '双手剑', ['support', 'subdps'], 4, ['cryo', 'claymore'], 'Chongyun'),
@@ -161,7 +155,6 @@ export const CHARACTERS: Character[] = [
   c('odette', '奥黛塔', 'cryo', 5, '单手剑', ['support', 'subdps'], 8, ['cryo', 'stellar-conduct', 'stellar-swirl'], 'Odette'),
   c('anastasya', '安娜丝塔夏', 'cryo', 5, '弓', ['dps', 'support'], 10, ['cryo', 'bow', 'stellar-conduct', 'stellar-swirl'], 'Anastasya'),
 
-  c('traveler-geo', '旅行者（岩）', 'geo', 5, '单手剑', ['support'], 4, ['geo'], 'PlayerBoy'),
   c('ningguang', '凝光', 'geo', 4, '法器', ['dps'], 5, ['geo'], 'Ningguang'),
   c('noelle', '诺艾尔', 'geo', 4, '双手剑', ['dps', 'healer', 'shielder'], 5, ['geo', 'heal', 'shield', 'claymore'], 'Noel'),
   c('zhongli', '钟离', 'geo', 5, '长柄武器', ['shielder', 'support'], 8, ['geo', 'shield'], 'Zhongli'),
