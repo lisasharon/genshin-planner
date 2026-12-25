@@ -20,7 +20,6 @@ const TABS = [
   { id: 'banners', label: '卡池' },
   { id: 'mine', label: '我的角色' },
   { id: 'roster', label: '全部角色' },
-  { id: 'stats', label: '元素统计' },
   { id: 'abyss', label: '深境螺旋' },
   { id: 'theater', label: '幻想真境' },
 ] as const
@@ -486,6 +485,84 @@ export default function App() {
               </div>
             )}
           </section>
+
+          <section className="panel stats-panel">
+          <h2>元素角色统计</h2>
+          <p>原神按七元素统计。点击下面的数字或元素，可以查看对应的五星角色和其他角色。</p>
+          <div className="stat-row">
+            <button
+              type="button"
+              className={statFilter.kind === 'owned' ? 'stat-chip active' : 'stat-chip'}
+              onClick={() => setStatFilter({ kind: 'owned' })}
+            >
+              已选角色 {stats.total}
+            </button>
+            <button
+              type="button"
+              className={statFilter.kind === 'rarity' && statFilter.rarity === 5 ? 'stat-chip active' : 'stat-chip'}
+              onClick={() => setStatFilter({ kind: 'rarity', rarity: 5 })}
+            >
+              五星 {stats.fiveStar}
+            </button>
+            <button
+              type="button"
+              className={statFilter.kind === 'rarity' && statFilter.rarity === 4 ? 'stat-chip active' : 'stat-chip'}
+              onClick={() => setStatFilter({ kind: 'rarity', rarity: 4 })}
+            >
+              四星 {stats.fourStar}
+            </button>
+          </div>
+          <div className="element-stat-grid">
+            {stats.elements.map((element) => {
+              const active = statFilter.kind === 'element' && statFilter.element === element.id
+              return (
+                <button
+                  key={element.id}
+                  type="button"
+                  className={active ? 'element-stat active' : 'element-stat'}
+                  style={{ borderColor: active ? element.color : undefined }}
+                  onClick={() => setStatFilter({ kind: 'element', element: element.id })}
+                >
+                  <strong style={{ color: element.color }}>{element.name}</strong>
+                  <span>{element.count} / {element.total}</span>
+                  <small>五星 {element.fiveStar} · 其他 {element.other}</small>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="stat-detail">
+            <h3>{filterTitle(statFilter)}</h3>
+            <section className="element-block">
+              <header>
+                <h3>五星角色</h3>
+                <span>{filteredFiveStar.length} 人</span>
+              </header>
+              <CharacterGrid
+                characters={filteredFiveStar}
+                ownedSet={ownedSet}
+                levels={levels}
+                onToggle={toggle}
+                onLevel={setLevel}
+                emptyText="这一项还没有已选的五星角色。"
+              />
+            </section>
+            <section className="element-block">
+              <header>
+                <h3>其他角色</h3>
+                <span>{filteredOthers.length} 人</span>
+              </header>
+              <CharacterGrid
+                characters={filteredOthers}
+                ownedSet={ownedSet}
+                levels={levels}
+                onToggle={toggle}
+                onLevel={setLevel}
+                emptyText="这一项还没有已选的其他角色。"
+              />
+            </section>
+          </div>
+        </section>
         </>
       )}
 
@@ -580,86 +657,6 @@ export default function App() {
                 生成幻想满星配队
               </button>
             </div>
-        </section>
-      )}
-
-      {tab === 'stats' && (
-        <section className="panel stats-panel">
-          <h2>元素角色统计</h2>
-          <p>原神按七元素统计。点击下面的数字或元素，可以查看对应的五星角色和其他角色。</p>
-          <div className="stat-row">
-            <button
-              type="button"
-              className={statFilter.kind === 'owned' ? 'stat-chip active' : 'stat-chip'}
-              onClick={() => setStatFilter({ kind: 'owned' })}
-            >
-              已选角色 {stats.total}
-            </button>
-            <button
-              type="button"
-              className={statFilter.kind === 'rarity' && statFilter.rarity === 5 ? 'stat-chip active' : 'stat-chip'}
-              onClick={() => setStatFilter({ kind: 'rarity', rarity: 5 })}
-            >
-              五星 {stats.fiveStar}
-            </button>
-            <button
-              type="button"
-              className={statFilter.kind === 'rarity' && statFilter.rarity === 4 ? 'stat-chip active' : 'stat-chip'}
-              onClick={() => setStatFilter({ kind: 'rarity', rarity: 4 })}
-            >
-              四星 {stats.fourStar}
-            </button>
-          </div>
-          <div className="element-stat-grid">
-            {stats.elements.map((element) => {
-              const active = statFilter.kind === 'element' && statFilter.element === element.id
-              return (
-                <button
-                  key={element.id}
-                  type="button"
-                  className={active ? 'element-stat active' : 'element-stat'}
-                  style={{ borderColor: active ? element.color : undefined }}
-                  onClick={() => setStatFilter({ kind: 'element', element: element.id })}
-                >
-                  <strong style={{ color: element.color }}>{element.name}</strong>
-                  <span>{element.count} / {element.total}</span>
-                  <small>五星 {element.fiveStar} · 其他 {element.other}</small>
-                </button>
-              )
-            })}
-          </div>
-
-          <div className="stat-detail">
-            <h3>{filterTitle(statFilter)}</h3>
-            <section className="element-block">
-              <header>
-                <h3>五星角色</h3>
-                <span>{filteredFiveStar.length} 人</span>
-              </header>
-              <CharacterGrid
-                characters={filteredFiveStar}
-                ownedSet={ownedSet}
-                levels={levels}
-                onToggle={toggle}
-                onLevel={setLevel}
-                emptyText="这一项还没有已选的五星角色。"
-              />
-            </section>
-            <section className="element-block">
-              <header>
-                <h3>其他角色</h3>
-                <span>{filteredOthers.length} 人</span>
-              </header>
-              <CharacterGrid
-                characters={filteredOthers}
-                ownedSet={ownedSet}
-                levels={levels}
-                onToggle={toggle}
-                onLevel={setLevel}
-                emptyText="这一项还没有已选的其他角色。"
-              />
-            </section>
-          </div>
         </section>
       )}
 
