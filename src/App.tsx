@@ -16,6 +16,21 @@ const LEVEL_OPTIONS = [
   { value: 90, label: '90级' },
 ]
 
+const TABS = [
+  { id: 'mine', label: '我的角色' },
+  { id: 'stats', label: '元素统计' },
+  { id: 'banners', label: '卡池' },
+  { id: 'abyss', label: '深境螺旋' },
+  { id: 'theater', label: '幻想真境' },
+] as const
+
+type TabId = (typeof TABS)[number]['id']
+
+type StatFilter =
+  | { kind: 'owned' }
+  | { kind: 'rarity'; rarity: 4 | 5 }
+  | { kind: 'element'; element: Element }
+
 function parseOwned(value: unknown) {
   return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []
 }
@@ -63,6 +78,84 @@ function Avatar({ character }: { character: Character }) {
       alt=""
       onError={() => setFailed(true)}
     />
+  )
+}
+
+function CharacterCard({
+  character,
+  checked,
+  level,
+  onToggle,
+  onLevel,
+}: {
+  character: Character
+  checked: boolean
+  level: number
+  onToggle: (id: string) => void
+  onLevel: (id: string, level: number) => void
+}) {
+  return (
+    <div
+      className={checked ? 'char-card selected' : 'char-card'}
+      onClick={() => onToggle(character.id)}
+    >
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={() => onToggle(character.id)}
+        onClick={(event) => event.stopPropagation()}
+      />
+      <select
+        className="char-level"
+        aria-label={`${character.name}等级`}
+        value={level}
+        onClick={(event) => event.stopPropagation()}
+        onChange={(event) => onLevel(character.id, Number(event.target.value))}
+      >
+        {LEVEL_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>{option.label}</option>
+        ))}
+      </select>
+      <Avatar character={character} />
+      <span className="char-name">{character.name}</span>
+      <span className="char-meta">{character.rarity}星 · {character.weapon}</span>
+      {checked && <span className="char-level-text">{levelLabel(level)}</span>}
+      {BANNERS.current.characters.some((item) => item.id === character.id) && <span className="pickup">本期</span>}
+      {BANNERS.previous.characters.some((item) => item.id === character.id) && <span className="pickup">上期</span>}
+      {BANNERS.next.characters.some((item) => item.id === character.id) && <span className="pickup">下期</span>}
+    </div>
+  )
+}
+
+function CharacterGrid({
+  characters,
+  ownedSet,
+  levels,
+  onToggle,
+  onLevel,
+  emptyText,
+}: {
+  characters: Character[]
+  ownedSet: Set<string>
+  levels: CharacterLevels
+  onToggle: (id: string) => void
+  onLevel: (id: string, level: number) => void
+  emptyText: string
+}) {
+  if (characters.length === 0) return <p className="empty-hint">{emptyText}</p>
+  return (
+    <div className="char-grid">
+      {characters.map((character) => (
+        <CharacterCard
+          key={character.id}
+          character={character}
+          checked={ownedSet.has(character.id)}
+          level={levels[character.id] ?? 90}
+          onToggle={onToggle}
+          onLevel={onLevel}
+        />
+      ))}
+    </div>
   )
 }
 
@@ -160,20 +253,36 @@ function LineupCard({ lineup, floor, index }: { lineup: { first: TeamPlan; secon
   )
 }
 
+function filterTitle(filter: StatFilter) {
+  if (filter.kind === 'owned') return '已选角色'
+  if (filter.kind === 'rarity') return filter.rarity === 5 ? '五星角色' : '四星角色'
+  const element = ELEMENTS.find((item) => item.id === filter.element)
+  return `${element?.name ?? ''}元素角色`
+}
+
+function matchesFilter(character: Character, filter: StatFilter) {
+  if (filter.kind === 'owned') return true
+  if (filter.kind === 'rarity') return character.rarity === filter.rarity
+  return character.element === filter.element
+}
+
 export default function App() {
   const [roster, setRoster] = useState(() => loadRoster())
   const owned = roster.owned
   const levels = roster.levels
+  const [tab, setTab] = useState<TabId>('mine')
   const [query, setQuery] = useState('')
   const [onlyOwned, setOnlyOwned] = useState(false)
   const [useOpeningTrials, setUseOpeningTrials] = useState(true)
   const [abyssGenerated, setAbyssGenerated] = useState(false)
   const [theaterGenerated, setTheaterGenerated] = useState(false)
-  const [abyssOpen, setAbyssOpen] = useState(false)
-  const [theaterOpen, setTheaterOpen] = useState(false)
+  const [abyssOpen, setAbyssOpen] = useState(true)
+  const [theaterOpen, setTheaterOpen] = useState(true)
   const [rosterOpen, setRosterOpen] = useState(true)
+  const [mineOpen, setMineOpen] = useState(true)
   const [abyssTeamsOpen, setAbyssTeamsOpen] = useState(true)
   const [theaterTeamsOpen, setTheaterTeamsOpen] = useState(true)
+  const [statFilter, setStatFilter] = useState<StatFilter>({ kind: 'owned' })
   const [bannerOpen, setBannerOpen] = useState({
     current: true,
     previous: true,
@@ -199,6 +308,11 @@ export default function App() {
 
   const ownedSet = useMemo(() => new Set(owned), [owned])
 
+  const ownedCharacters = useMemo(
+    () => CHARACTERS.filter((character) => ownedSet.has(character.id)).sort((a, b) => b.rarity - a.rarity || a.name.localeCompare(b.name, 'zh-CN')),
+    [ownedSet],
+  )
+
   const visible = useMemo(() => {
     const keyword = query.trim()
     return CHARACTERS.filter((character) => {
@@ -209,16 +323,31 @@ export default function App() {
   }, [ownedSet, onlyOwned, query])
 
   const stats = useMemo(() => {
-    const selected = CHARACTERS.filter((character) => ownedSet.has(character.id))
+    const selected = ownedCharacters
     return {
       total: selected.length,
       fiveStar: selected.filter((character) => character.rarity === 5).length,
-      elements: ELEMENTS.map((element) => ({
-        ...element,
-        count: selected.filter((character) => character.element === element.id).length,
-      })),
+      fourStar: selected.filter((character) => character.rarity === 4).length,
+      elements: ELEMENTS.map((element) => {
+        const ownedInElement = selected.filter((character) => character.element === element.id)
+        const allInElement = CHARACTERS.filter((character) => character.element === element.id)
+        return {
+          ...element,
+          count: ownedInElement.length,
+          total: allInElement.length,
+          fiveStar: ownedInElement.filter((character) => character.rarity === 5).length,
+          other: ownedInElement.filter((character) => character.rarity !== 5).length,
+        }
+      }),
     }
-  }, [ownedSet])
+  }, [ownedCharacters])
+
+  const filteredOwned = useMemo(
+    () => ownedCharacters.filter((character) => matchesFilter(character, statFilter)),
+    [ownedCharacters, statFilter],
+  )
+  const filteredFiveStar = filteredOwned.filter((character) => character.rarity === 5)
+  const filteredOthers = filteredOwned.filter((character) => character.rarity !== 5)
 
   const pulls = useMemo(() => recommendPulls(owned), [owned])
   const abyss = useMemo(() => (abyssGenerated ? planAbyss(owned, levels) : null), [abyssGenerated, owned, levels])
@@ -254,6 +383,23 @@ export default function App() {
     })
   }
 
+  const openTab = (next: TabId) => {
+    setTab(next)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const generateAbyss = () => {
+    setAbyssGenerated(true)
+    setAbyssTeamsOpen(true)
+    openTab('abyss')
+  }
+
+  const generateTheater = () => {
+    setTheaterGenerated(true)
+    setTheaterTeamsOpen(true)
+    openTab('theater')
+  }
+
   return (
     <div className="page">
       <header className="hero">
@@ -269,320 +415,360 @@ export default function App() {
         </div>
       </header>
 
-      <section className="panel banners">
-        {([
-          ['current', BANNERS.current],
-          ['previous', BANNERS.previous],
-          ['next', BANNERS.next],
-        ] as const).map(([key, group]) => {
-          const open = bannerOpen[key]
-          return (
-            <div key={group.title} className="banner-group">
-              <div className="panel-head">
-                <h2>{group.title}</h2>
-                <button
-                  type="button"
-                  className="ghost fold-toggle"
-                  aria-expanded={open}
-                  aria-controls={`${key}-banner-details`}
-                  onClick={() => setBannerOpen((current) => ({ ...current, [key]: !current[key] }))}
-                >
-                  {open ? '收起' : '展开'}
-                </button>
-              </div>
-              {open && (
-                <div id={`${key}-banner-details`}>
-                  <p>{group.period}</p>
-                  <div className="banner-grid">
-                    {group.characters.map((item) => {
-                      const character = CHARACTERS.find((entry) => entry.id === item.id)
-                      if (!character) return null
-                      const ownedNow = ownedSet.has(character.id)
-                      return (
-                        <article key={item.id} className="banner-card featured">
-                          <Avatar character={character} />
-                          <div>
-                            <p className="eyebrow">{item.label}</p>
-                            <h3>{character.name}</h3>
-                            <p>{ELEMENTS.find((entry) => entry.id === character.element)?.name} · {character.weapon}</p>
-                            <span className={ownedNow ? 'badge ok' : 'badge warn'}>{ownedNow ? '已持有' : '未持有'}</span>
-                          </div>
-                        </article>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-          )
-        })}
-      </section>
-
-      <section className="season-grid">
-        <article className="panel">
-          <p className="eyebrow">{ABYSS.version}</p>
-          <div className="panel-head">
-            <h2>{ABYSS.title}</h2>
-            <button
-              type="button"
-              className="ghost fold-toggle"
-              aria-expanded={abyssOpen}
-              aria-controls="abyss-details"
-              onClick={() => setAbyssOpen((open) => !open)}
-            >
-              {abyssOpen ? '收起' : '展开'}
-            </button>
-          </div>
-          {abyssOpen && (
-            <div id="abyss-details" className="panel-body">
-              <p>{ABYSS.blessing.name}：{ABYSS.blessing.text}</p>
-              <div className="floor-list">
-                {ABYSS.floors.map((floor) => (
-                  <details key={floor.floor} open={floor.floor >= 11}>
-                    <summary>第{floor.floor}层 · {floor.disorder}</summary>
-                    <ul>
-                      {floor.chambers.map((chamber) => (
-                        <li key={chamber.name}>
-                          <strong>{chamber.name}</strong>
-                          <span>上半：{chamber.first}</span>
-                          <span>下半：{chamber.second}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ))}
-              </div>
-            </div>
-          )}
-        </article>
-
-        <article className="panel">
-          <p className="eyebrow">限定火、水、岩</p>
-          <div className="panel-head">
-            <h2>{THEATER.title}</h2>
-            <button
-              type="button"
-              className="ghost fold-toggle"
-              aria-expanded={theaterOpen}
-              aria-controls="theater-details"
-              onClick={() => setTheaterOpen((open) => !open)}
-            >
-              {theaterOpen ? '收起' : '展开'}
-            </button>
-          </div>
-          {theaterOpen && (
-            <div id="theater-details" className="panel-body">
-              <ul className="notes">
-                {THEATER.rules.map((rule) => (
-                  <li key={rule}>{rule}</li>
-                ))}
-              </ul>
-              <div className="chip-row">
-                <span>开幕</span>
-                {THEATER.opening.map((id) => {
-                  const character = CHARACTERS.find((item) => item.id === id)
-                  return character ? <em key={id}>{character.name}</em> : null
-                })}
-              </div>
-              <div className="chip-row">
-                <span>特邀</span>
-                {THEATER.guests.map((id) => {
-                  const character = CHARACTERS.find((item) => item.id === id)
-                  return character ? <em key={id}>{character.name}</em> : null
-                })}
-              </div>
-              <ul className="act-list">
-                {THEATER.acts.map((act) => (
-                  <li key={act.name}>
-                    <strong>{act.name} · {act.boss}</strong>
-                    <span>{act.tip}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="blessing-list">
-                {THEATER.blessings.map((blessing) => (
-                  <p key={blessing.id}>
-                    <strong>{blessing.name} · {blessing.pair}</strong>
-                    <span>{blessing.origin}</span>
-                  </p>
-                ))}
-              </div>
-            </div>
-          )}
-        </article>
-      </section>
-
-      <section className="panel roster">
-        <div className="panel-head">
-          <h2>全部角色</h2>
+      <nav className="tabs" aria-label="功能切换">
+        {TABS.map((item) => (
           <button
+            key={item.id}
             type="button"
-            className="ghost fold-toggle"
-            aria-expanded={rosterOpen}
-            aria-controls="roster-details"
-            onClick={() => setRosterOpen((open) => !open)}
+            role="tab"
+            aria-selected={tab === item.id}
+            className={tab === item.id ? 'tab active' : 'tab'}
+            onClick={() => openTab(item.id)}
           >
-            {rosterOpen ? '收起' : '展开'}
+            {item.label}
           </button>
-        </div>
-        {rosterOpen && (
-          <div id="roster-details" className="panel-body">
-            <div className="toolbar">
-              <input
-                value={query}
-                onChange={(event) => {
-                  const next = event.target.value
-                  setQuery(next)
-                  if (next.trim()) {
-                    setElementOpen({
-                      pyro: true,
-                      hydro: true,
-                      anemo: true,
-                      electro: true,
-                      dendro: true,
-                      cryo: true,
-                      geo: true,
-                    })
-                  }
-                }}
-                placeholder="搜索角色名"
-                aria-label="搜索角色名"
-              />
-              <label className="check">
-                <input type="checkbox" checked={onlyOwned} onChange={(event) => setOnlyOwned(event.target.checked)} />
-                只看已选
-              </label>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={useOpeningTrials}
-                  onChange={(event) => setUseOpeningTrials(event.target.checked)}
-                />
-                剧诗使用开幕试用
-              </label>
-              <button type="button" className="ghost" onClick={() => setOwned([])}>清空</button>
-            </div>
+        ))}
+      </nav>
 
-            {ELEMENTS.map((element) => {
-              const group = visible
-                .filter((character) => character.element === element.id)
-                .sort((a, b) => b.rarity - a.rarity)
-              const allIds = CHARACTERS.filter((character) => character.element === element.id)
-              const selectedCount = allIds.filter((character) => ownedSet.has(character.id)).length
-              const open = elementOpen[element.id]
-              if (group.length === 0) return null
+      {tab === 'mine' && (
+        <>
+          <section className="panel mine-panel">
+            <div className="panel-head">
+              <h2>我的角色</h2>
+              <button
+                type="button"
+                className="ghost fold-toggle"
+                aria-expanded={mineOpen}
+                aria-controls="mine-details"
+                onClick={() => setMineOpen((open) => !open)}
+              >
+                {mineOpen ? '收起' : '展开'}
+              </button>
+            </div>
+            {mineOpen && (
+              <div id="mine-details" className="panel-body">
+                <p>已持有 {ownedCharacters.length} 人，其中五星 {stats.fiveStar}、四星 {stats.fourStar}。点下方角色可以取消持有，也可以改等级。</p>
+                {ELEMENTS.map((element) => {
+                  const group = ownedCharacters.filter((character) => character.element === element.id)
+                  if (group.length === 0) return null
+                  return (
+                    <section key={element.id} className="element-block">
+                      <header>
+                        <h3 style={{ color: element.color }}>{element.name}元素</h3>
+                        <span>{group.length} 人</span>
+                      </header>
+                      <CharacterGrid
+                        characters={group}
+                        ownedSet={ownedSet}
+                        levels={levels}
+                        onToggle={toggle}
+                        onLevel={setLevel}
+                        emptyText="这一元素还没有已选角色。"
+                      />
+                    </section>
+                  )
+                })}
+                {ownedCharacters.length === 0 && <p className="empty-hint">还没有勾选角色，请在下方全部角色里勾选。</p>}
+              </div>
+            )}
+          </section>
+
+          <section className="panel roster">
+            <div className="panel-head">
+              <h2>全部角色</h2>
+              <button
+                type="button"
+                className="ghost fold-toggle"
+                aria-expanded={rosterOpen}
+                aria-controls="roster-details"
+                onClick={() => setRosterOpen((open) => !open)}
+              >
+                {rosterOpen ? '收起' : '展开'}
+              </button>
+            </div>
+            {rosterOpen && (
+              <div id="roster-details" className="panel-body">
+                <div className="toolbar">
+                  <input
+                    value={query}
+                    onChange={(event) => {
+                      const next = event.target.value
+                      setQuery(next)
+                      if (next.trim()) {
+                        setElementOpen({
+                          pyro: true,
+                          hydro: true,
+                          anemo: true,
+                          electro: true,
+                          dendro: true,
+                          cryo: true,
+                          geo: true,
+                        })
+                      }
+                    }}
+                    placeholder="搜索角色名"
+                    aria-label="搜索角色名"
+                  />
+                  <label className="check">
+                    <input type="checkbox" checked={onlyOwned} onChange={(event) => setOnlyOwned(event.target.checked)} />
+                    只看已选
+                  </label>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={useOpeningTrials}
+                      onChange={(event) => setUseOpeningTrials(event.target.checked)}
+                    />
+                    剧诗使用开幕试用
+                  </label>
+                  <button type="button" className="ghost" onClick={() => setOwned([])}>清空</button>
+                </div>
+
+                {ELEMENTS.map((element) => {
+                  const group = visible
+                    .filter((character) => character.element === element.id)
+                    .sort((a, b) => b.rarity - a.rarity)
+                  const allIds = CHARACTERS.filter((character) => character.element === element.id)
+                  const selectedCount = allIds.filter((character) => ownedSet.has(character.id)).length
+                  const open = elementOpen[element.id]
+                  if (group.length === 0) return null
+                  return (
+                    <section key={element.id} className="element-block">
+                      <header>
+                        <h3 style={{ color: element.color }}>{element.name}元素</h3>
+                        <span>{selectedCount} / {allIds.length}</span>
+                        <button type="button" className="ghost" onClick={() => toggleElement(element.id, selectedCount !== allIds.length)}>
+                          {selectedCount === allIds.length ? '取消本元素' : '全选本元素'}
+                        </button>
+                        <button
+                          type="button"
+                          className="ghost fold-toggle"
+                          aria-expanded={open}
+                          aria-controls={`element-${element.id}`}
+                          onClick={() => setElementOpen((current) => ({ ...current, [element.id]: !current[element.id] }))}
+                        >
+                          {open ? '收起' : '展开'}
+                        </button>
+                      </header>
+                      {open && (
+                        <div id={`element-${element.id}`}>
+                          <CharacterGrid
+                            characters={group}
+                            ownedSet={ownedSet}
+                            levels={levels}
+                            onToggle={toggle}
+                            onLevel={setLevel}
+                            emptyText="没有符合条件的角色。"
+                          />
+                        </div>
+                      )}
+                    </section>
+                  )
+                })}
+              </div>
+            )}
+            <div className="generate-bar">
+              <button type="button" className="primary" onClick={generateAbyss}>
+                生成深渊满星配队
+              </button>
+              <button type="button" className="primary" onClick={generateTheater}>
+                生成幻想满星配队
+              </button>
+            </div>
+          </section>
+        </>
+      )}
+
+      {tab === 'stats' && (
+        <section className="panel stats-panel">
+          <h2>元素角色统计</h2>
+          <p>原神按七元素统计。点击下面的数字或元素，可以查看对应的五星角色和其他角色。</p>
+          <div className="stat-row">
+            <button
+              type="button"
+              className={statFilter.kind === 'owned' ? 'stat-chip active' : 'stat-chip'}
+              onClick={() => setStatFilter({ kind: 'owned' })}
+            >
+              已选角色 {stats.total}
+            </button>
+            <button
+              type="button"
+              className={statFilter.kind === 'rarity' && statFilter.rarity === 5 ? 'stat-chip active' : 'stat-chip'}
+              onClick={() => setStatFilter({ kind: 'rarity', rarity: 5 })}
+            >
+              五星 {stats.fiveStar}
+            </button>
+            <button
+              type="button"
+              className={statFilter.kind === 'rarity' && statFilter.rarity === 4 ? 'stat-chip active' : 'stat-chip'}
+              onClick={() => setStatFilter({ kind: 'rarity', rarity: 4 })}
+            >
+              四星 {stats.fourStar}
+            </button>
+          </div>
+          <div className="element-stat-grid">
+            {stats.elements.map((element) => {
+              const active = statFilter.kind === 'element' && statFilter.element === element.id
               return (
-                <section key={element.id} className="element-block">
-                  <header>
-                    <h3 style={{ color: element.color }}>{element.name}元素</h3>
-                    <span>{selectedCount} / {allIds.length}</span>
-                    <button type="button" className="ghost" onClick={() => toggleElement(element.id, selectedCount !== allIds.length)}>
-                      {selectedCount === allIds.length ? '取消本元素' : '全选本元素'}
-                    </button>
+                <button
+                  key={element.id}
+                  type="button"
+                  className={active ? 'element-stat active' : 'element-stat'}
+                  style={{ borderColor: active ? element.color : undefined }}
+                  onClick={() => setStatFilter({ kind: 'element', element: element.id })}
+                >
+                  <strong style={{ color: element.color }}>{element.name}</strong>
+                  <span>{element.count} / {element.total}</span>
+                  <small>五星 {element.fiveStar} · 其他 {element.other}</small>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="stat-detail">
+            <h3>{filterTitle(statFilter)}</h3>
+            <section className="element-block">
+              <header>
+                <h3>五星角色</h3>
+                <span>{filteredFiveStar.length} 人</span>
+              </header>
+              <CharacterGrid
+                characters={filteredFiveStar}
+                ownedSet={ownedSet}
+                levels={levels}
+                onToggle={toggle}
+                onLevel={setLevel}
+                emptyText="这一项还没有已选的五星角色。"
+              />
+            </section>
+            <section className="element-block">
+              <header>
+                <h3>其他角色</h3>
+                <span>{filteredOthers.length} 人</span>
+              </header>
+              <CharacterGrid
+                characters={filteredOthers}
+                ownedSet={ownedSet}
+                levels={levels}
+                onToggle={toggle}
+                onLevel={setLevel}
+                emptyText="这一项还没有已选的其他角色。"
+              />
+            </section>
+          </div>
+        </section>
+      )}
+
+      {tab === 'banners' && (
+        <>
+          <section className="panel banners">
+            {([
+              ['current', BANNERS.current],
+              ['previous', BANNERS.previous],
+              ['next', BANNERS.next],
+            ] as const).map(([key, group]) => {
+              const open = bannerOpen[key]
+              return (
+                <div key={group.title} className="banner-group">
+                  <div className="panel-head">
+                    <h2>{group.title}</h2>
                     <button
                       type="button"
                       className="ghost fold-toggle"
                       aria-expanded={open}
-                      aria-controls={`element-${element.id}`}
-                      onClick={() => setElementOpen((current) => ({ ...current, [element.id]: !current[element.id] }))}
+                      aria-controls={`${key}-banner-details`}
+                      onClick={() => setBannerOpen((current) => ({ ...current, [key]: !current[key] }))}
                     >
                       {open ? '收起' : '展开'}
                     </button>
-                  </header>
+                  </div>
                   {open && (
-                    <div id={`element-${element.id}`} className="char-grid">
-                      {group.map((character) => {
-                        const checked = ownedSet.has(character.id)
-                        return (
-                          <div
-                            key={character.id}
-                            className={checked ? 'char-card selected' : 'char-card'}
-                            onClick={() => toggle(character.id)}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => toggle(character.id)}
-                              onClick={(event) => event.stopPropagation()}
-                            />
-                            <select
-                              className="char-level"
-                              aria-label={`${character.name}等级`}
-                              value={levels[character.id] ?? 90}
-                              onClick={(event) => event.stopPropagation()}
-                              onChange={(event) => setLevel(character.id, Number(event.target.value))}
-                            >
-                              {LEVEL_OPTIONS.map((option) => (
-                                <option key={option.value} value={option.value}>{option.label}</option>
-                              ))}
-                            </select>
-                            <Avatar character={character} />
-                            <span className="char-name">{character.name}</span>
-                            <span className="char-meta">{character.rarity}星 · {character.weapon}</span>
-                            {checked && <span className="char-level-text">{levelLabel(levels[character.id] ?? 90)}</span>}
-                            {BANNERS.current.characters.some((item) => item.id === character.id) && <span className="pickup">本期</span>}
-                            {BANNERS.previous.characters.some((item) => item.id === character.id) && <span className="pickup">上期</span>}
-                            {BANNERS.next.characters.some((item) => item.id === character.id) && <span className="pickup">下期</span>}
-                          </div>
-                        )
-                      })}
+                    <div id={`${key}-banner-details`}>
+                      <p>{group.period}</p>
+                      <div className="banner-grid">
+                        {group.characters.map((item) => {
+                          const character = CHARACTERS.find((entry) => entry.id === item.id)
+                          if (!character) return null
+                          const ownedNow = ownedSet.has(character.id)
+                          return (
+                            <article key={item.id} className="banner-card featured">
+                              <Avatar character={character} />
+                              <div>
+                                <p className="eyebrow">{item.label}</p>
+                                <h3>{character.name}</h3>
+                                <p>{ELEMENTS.find((entry) => entry.id === character.element)?.name} · {character.weapon}</p>
+                                <span className={ownedNow ? 'badge ok' : 'badge warn'}>{ownedNow ? '已持有' : '未持有'}</span>
+                              </div>
+                            </article>
+                          )
+                        })}
+                      </div>
                     </div>
                   )}
-                </section>
+                </div>
               )
             })}
-          </div>
-        )}
-        <div className="generate-bar">
-          <button
-            type="button"
-            className="primary"
-            onClick={() => {
-              setAbyssGenerated(true)
-              setAbyssTeamsOpen(true)
-            }}
-          >
-            生成深渊满星配队
-          </button>
-          <button
-            type="button"
-            className="primary"
-            onClick={() => {
-              setTheaterGenerated(true)
-              setTheaterTeamsOpen(true)
-            }}
-          >
-            生成幻想满星配队
-          </button>
-        </div>
-      </section>
+          </section>
 
-      <section className="panel stats-panel">
-        <h2>勾选统计</h2>
-        <div className="stat-row">
-          <span>已选角色 {stats.total}</span>
-          <span>五星 {stats.fiveStar}</span>
-          <span>四星 {stats.total - stats.fiveStar}</span>
-        </div>
-        <div className="stat-row">
-          {stats.elements.map((element) => (
-            <span key={element.id} style={{ color: element.color }}>{element.name} {element.count}</span>
-          ))}
-        </div>
-        <h3>下期抽取建议</h3>
-        <ul className="pull-list">
-          {pulls.map((item) => (
-            <li key={item.id}>
-              <strong>{item.name}</strong>
-              <span className={item.priority === '建议抽取' ? 'badge warn' : 'badge ok'}>{item.priority}</span>
-              <p>{item.reason}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
+          <section className="panel stats-panel">
+            <h2>下期抽取建议</h2>
+            <ul className="pull-list">
+              {pulls.map((item) => (
+                <li key={item.id}>
+                  <strong>{item.name}</strong>
+                  <span className={item.priority === '建议抽取' ? 'badge warn' : 'badge ok'}>{item.priority}</span>
+                  <p>{item.reason}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      )}
 
-      {(abyss || theater) && (
-        <section className="results">
+      {tab === 'abyss' && (
+        <>
+          <article className="panel">
+            <p className="eyebrow">{ABYSS.version}</p>
+            <div className="panel-head">
+              <h2>{ABYSS.title}</h2>
+              <button
+                type="button"
+                className="ghost fold-toggle"
+                aria-expanded={abyssOpen}
+                aria-controls="abyss-details"
+                onClick={() => setAbyssOpen((open) => !open)}
+              >
+                {abyssOpen ? '收起' : '展开'}
+              </button>
+            </div>
+            {abyssOpen && (
+              <div id="abyss-details" className="panel-body">
+                <p>{ABYSS.blessing.name}：{ABYSS.blessing.text}</p>
+                <div className="floor-list">
+                  {ABYSS.floors.map((floor) => (
+                    <details key={floor.floor} open={floor.floor >= 11}>
+                      <summary>第{floor.floor}层 · {floor.disorder}</summary>
+                      <ul>
+                        {floor.chambers.map((chamber) => (
+                          <li key={chamber.name}>
+                            <strong>{chamber.name}</strong>
+                            <span>上半：{chamber.first}</span>
+                            <span>下半：{chamber.second}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="generate-bar">
+              <button type="button" className="primary" onClick={generateAbyss}>
+                生成深渊满星配队
+              </button>
+            </div>
+          </article>
+
           {abyss && (
             <article className="panel">
               <div className="panel-head">
@@ -639,6 +825,70 @@ export default function App() {
               )}
             </article>
           )}
+        </>
+      )}
+
+      {tab === 'theater' && (
+        <>
+          <article className="panel">
+            <p className="eyebrow">限定火、水、岩</p>
+            <div className="panel-head">
+              <h2>{THEATER.title}</h2>
+              <button
+                type="button"
+                className="ghost fold-toggle"
+                aria-expanded={theaterOpen}
+                aria-controls="theater-details"
+                onClick={() => setTheaterOpen((open) => !open)}
+              >
+                {theaterOpen ? '收起' : '展开'}
+              </button>
+            </div>
+            {theaterOpen && (
+              <div id="theater-details" className="panel-body">
+                <ul className="notes">
+                  {THEATER.rules.map((rule) => (
+                    <li key={rule}>{rule}</li>
+                  ))}
+                </ul>
+                <div className="chip-row">
+                  <span>开幕</span>
+                  {THEATER.opening.map((id) => {
+                    const character = CHARACTERS.find((item) => item.id === id)
+                    return character ? <em key={id}>{character.name}</em> : null
+                  })}
+                </div>
+                <div className="chip-row">
+                  <span>特邀</span>
+                  {THEATER.guests.map((id) => {
+                    const character = CHARACTERS.find((item) => item.id === id)
+                    return character ? <em key={id}>{character.name}</em> : null
+                  })}
+                </div>
+                <ul className="act-list">
+                  {THEATER.acts.map((act) => (
+                    <li key={act.name}>
+                      <strong>{act.name} · {act.boss}</strong>
+                      <span>{act.tip}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="blessing-list">
+                  {THEATER.blessings.map((blessing) => (
+                    <p key={blessing.id}>
+                      <strong>{blessing.name} · {blessing.pair}</strong>
+                      <span>{blessing.origin}</span>
+                    </p>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="generate-bar">
+              <button type="button" className="primary" onClick={generateTheater}>
+                生成幻想满星配队
+              </button>
+            </div>
+          </article>
 
           {theater && (
             <article className="panel">
@@ -693,7 +943,7 @@ export default function App() {
               )}
             </article>
           )}
-        </section>
+        </>
       )}
     </div>
   )

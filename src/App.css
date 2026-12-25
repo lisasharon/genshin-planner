@@ -1,7 +1,94 @@
 .page {
   width: min(1180px, calc(100% - 32px));
   margin: 0 auto;
-  padding: 32px 0 64px;
+  padding: 24px 0 64px;
+}
+
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 16px 0;
+  padding: 10px;
+  background: rgba(11, 16, 24, 0.94);
+  border: 1px solid rgba(232, 214, 170, 0.16);
+  border-radius: 16px;
+  backdrop-filter: blur(10px);
+}
+
+.tab {
+  flex: none;
+  background: transparent;
+  color: #d5dbe6;
+  border: 1px solid rgba(232, 214, 170, 0.2);
+}
+
+.tab.active {
+  background: #e4c98a;
+  color: #1b1408;
+  font-weight: 700;
+  border-color: #e4c98a;
+}
+
+.mine-panel,
+.stats-panel,
+.banners,
+.roster,
+.page > .panel {
+  margin-top: 0;
+}
+
+.page > .panel + .panel,
+.page > article.panel + article.panel,
+.page > .panel + article.panel,
+.page > article.panel + .panel {
+  margin-top: 16px;
+}
+
+.empty-hint {
+  margin: 12px 0 0;
+  color: #b7c0ce;
+}
+
+.stat-chip,
+.element-stat {
+  border: 1px solid rgba(232, 214, 170, 0.24);
+  background: rgba(228, 201, 138, 0.08);
+  color: inherit;
+}
+
+.stat-chip.active,
+.element-stat.active {
+  background: rgba(228, 201, 138, 0.22);
+  border-color: #e4c98a;
+}
+
+.element-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.element-stat {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 12px 14px;
+  border-radius: 16px;
+  text-align: left;
+}
+
+.element-stat span,
+.element-stat small {
+  color: #b7c0ce;
+}
+
+.stat-detail {
+  margin-top: 20px;
 }
 
 .hero, .panel, .team-card {
@@ -103,6 +190,10 @@
 
 .roster {
   margin-top: 16px;
+}
+
+.mine-panel {
+  margin-top: 0;
 }
 
 .roster .panel-head {
@@ -355,7 +446,7 @@ button {
 }
 
 .banners {
-  margin-top: 16px;
+  margin-top: 0;
 }
 
 .banner-grid {
@@ -401,7 +492,7 @@ button {
 }
 
 .stats-panel {
-  margin-top: 16px;
+  margin-top: 0;
 }
 
 .stats-panel h3, .floor-plan h3 {
@@ -424,7 +515,8 @@ button {
   margin-top: 12px;
 }
 
-.stat-row span {
+.stat-row span,
+.stat-chip {
   background: rgba(228, 201, 138, 0.12);
   border-radius: 999px;
   padding: 4px 10px;
@@ -462,6 +554,11 @@ button {
 @media (max-width: 860px) {
   .season-grid, .team-grid {
     grid-template-columns: 1fr;
+  }
+
+  .tabs {
+    margin-left: -4px;
+    margin-right: -4px;
   }
 
   .banner-card {
