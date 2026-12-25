@@ -1,8 +1,9 @@
+'use client'
+
 import { useEffect, useMemo, useState } from 'react'
 import { CHARACTERS, ELEMENTS, iconUrl, type Character, type Element } from './data/characters'
 import { ABYSS, BANNERS, THEATER } from './data/season'
 import { planAbyss, planTheater, recommendPulls, type CharacterLevels, type TeamPlan, type TheaterBlessingAdvice } from './lib/teams'
-import './App.css'
 
 const STORAGE_KEY = 'genshin-roster-v2'
 const LEGACY_OWNED_KEY = 'genshin-owned-v1'
@@ -47,6 +48,7 @@ function parseLevels(value: unknown): CharacterLevels {
 }
 
 function loadRoster(): { owned: string[]; levels: CharacterLevels } {
+  if (typeof window === 'undefined') return { owned: [], levels: {} }
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
@@ -288,7 +290,7 @@ function matchesFilter(character: Character, filter: StatFilter) {
 }
 
 export default function App() {
-  const [roster, setRoster] = useState(() => loadRoster())
+  const [roster, setRoster] = useState<{ owned: string[]; levels: CharacterLevels }>({ owned: [], levels: {} })
   const owned = roster.owned
   const levels = roster.levels
   const [tab, setTab] = useState<TabId>('banners')
@@ -313,6 +315,9 @@ export default function App() {
     11: true,
     12: true,
   })
+  const [accountEmail, setAccountEmail] = useState<string | null>(null)
+  const [authReady, setAuthReady] = useState(false)
+  const [authConfigured, setAuthConfigured] = useState(false)
   const [elementOpen, setElementOpen] = useState<Record<Element, boolean>>({
     pyro: true,
     hydro: true,
@@ -324,8 +329,58 @@ export default function App() {
   })
 
   useEffect(() => {
+    let cancelled = false
+    async function loadAccount() {
+      setRoster(loadRoster())
+      try {
+        const response = await fetch('/api/auth/session')
+        const payload = (await response.json()) as { configured?: boolean; user?: { email?: string | null } | null }
+        if (cancelled) return
+        setAuthConfigured(Boolean(payload.configured))
+        const email = payload.user?.email ?? null
+        setAccountEmail(email)
+        if (email) {
+          const rosterResponse = await fetch('/api/roster')
+          if (rosterResponse.ok) {
+            const saved = (await rosterResponse.json()) as { owned?: unknown; levels?: unknown; empty?: boolean }
+            const local = loadRoster()
+            if (saved.empty && (local.owned.length > 0 || Object.keys(local.levels).length > 0)) {
+              setRoster(local)
+            } else {
+              setRoster({ owned: parseOwned(saved.owned), levels: parseLevels(saved.levels) })
+            }
+          }
+        }
+      } catch {
+        if (!cancelled) setAccountEmail(null)
+      } finally {
+        if (!cancelled) setAuthReady(true)
+      }
+    }
+    void loadAccount()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!authReady) return
+    if (accountEmail) {
+      void fetch('/api/roster', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ owned, levels }),
+      })
+      return
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ owned, levels }))
-  }, [owned, levels])
+  }, [accountEmail, authReady, owned, levels])
+
+  const logout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST', headers: { 'content-type': 'application/json' } })
+    setAccountEmail(null)
+    setRoster(loadRoster())
+  }
 
   const ownedSet = useMemo(() => new Set(owned), [owned])
 
@@ -427,12 +482,27 @@ export default function App() {
         <p className="eyebrow">原神小助手</p>
         <h1>原神小助手</h1>
         <p className="lede">
-          勾选和角色等级会保存在本机。配队按当前这期深境螺旋和幻想真境剧诗的机制来排，并优先使用已经培养的角色。
+          {accountEmail ? '勾选和角色等级会保存在这个账号里。' : '勾选和角色等级会保存在本机。登录后会改存到账号。'}
+          配队按当前这期深境螺旋和幻想真境剧诗的机制来排，并优先使用已经培养的角色。
         </p>
         <div className="hero-meta">
           <span>已选 {owned.length} / {CHARACTERS.length}</span>
           <span>{ABYSS.period}</span>
           <span>{THEATER.period}</span>
+        </div>
+        <div className="account-bar">
+          {accountEmail ? (
+            <>
+              <span>{accountEmail}</span>
+              <button type="button" className="ghost" onClick={() => void logout()}>登出</button>
+            </>
+          ) : (
+            <>
+              <a className="ghost account-link" href="/login">登录</a>
+              <a className="ghost account-link" href="/signup">注册</a>
+              {!authConfigured && authReady && <span className="empty-hint">登录还没有配置好</span>}
+            </>
+          )}
         </div>
       </header>
 
