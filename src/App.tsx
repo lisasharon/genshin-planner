@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CHARACTERS, ELEMENTS, iconUrl, type Character, type Element } from './data/characters'
 import { ABYSS, BANNERS, THEATER } from './data/season'
+import { maskEmail } from './lib/mask-email'
 import { planAbyss, planTheater, recommendPulls, type CharacterLevels, type TeamPlan, type TheaterBlessingAdvice } from './lib/teams'
 
 const STORAGE_KEY = 'genshin-roster-v2'
@@ -485,7 +486,7 @@ export default function App() {
           <div className="account-bar">
             {accountEmail ? (
               <>
-                <span>{accountEmail}</span>
+                <span>{maskEmail(accountEmail)}</span>
                 <button type="button" className="ghost" onClick={() => void logout()}>登出</button>
               </>
             ) : (
