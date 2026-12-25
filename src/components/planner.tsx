@@ -1,8 +1,9 @@
+"use client";
+
 import { useEffect, useMemo, useState } from 'react'
-import { CHARACTERS, ELEMENTS, iconUrl, type Character, type Element } from './data/characters'
-import { ABYSS, BANNERS, THEATER } from './data/season'
-import { planAbyss, planTheater, recommendPulls, type CharacterLevels, type TeamPlan, type TheaterBlessingAdvice } from './lib/teams'
-import './App.css'
+import { CHARACTERS, ELEMENTS, iconUrl, type Character, type Element } from '@/data/characters'
+import { ABYSS, BANNERS, THEATER } from '@/data/season'
+import { planAbyss, planTheater, recommendPulls, type CharacterLevels, type TeamPlan, type TheaterBlessingAdvice } from '@/lib/teams'
 
 const STORAGE_KEY = 'genshin-roster-v2'
 const LEGACY_OWNED_KEY = 'genshin-owned-v1'
@@ -160,8 +161,14 @@ function LineupCard({ lineup, floor, index }: { lineup: { first: TeamPlan; secon
   )
 }
 
-export default function App() {
-  const [roster, setRoster] = useState(() => loadRoster())
+export function Planner() {
+  const [roster, setRoster] = useState<{ owned: string[]; levels: CharacterLevels }>({ owned: [], levels: {} })
+  const [ready, setReady] = useState(false)
+  const [account, setAccount] = useState<{ email: string } | null>(null)
+  const [authReady, setAuthReady] = useState(false)
+  const [configured, setConfigured] = useState(true)
+  const [syncText, setSyncText] = useState('勾选会先保存在这台设备上')
+  const [cloudReady, setCloudReady] = useState(false)
   const owned = roster.owned
   const levels = roster.levels
   const [query, setQuery] = useState('')
@@ -194,8 +201,63 @@ export default function App() {
   })
 
   useEffect(() => {
+    const local = loadRoster()
+    setRoster(local)
+    setReady(true)
+    void fetch('/api/me')
+      .then((response) => response.json())
+      .then(async (body: { signedIn?: boolean; configured?: boolean; email?: string }) => {
+        setConfigured(body.configured !== false)
+        if (!body.signedIn) {
+          setAccount(null)
+          setSyncText('未登录时，勾选只保存在这台设备上')
+          setCloudReady(true)
+          return
+        }
+        const saved = await fetch('/api/roster').then((response) => response.json()) as { roster?: { owned?: unknown; levels?: unknown } | null }
+        const cloud = saved.roster
+        const cloudOwned = Array.isArray(cloud?.owned) ? cloud.owned.filter((id): id is string => typeof id === 'string') : []
+        const cloudLevels = cloud?.levels && typeof cloud.levels === 'object' ? cloud.levels as CharacterLevels : {}
+        if (cloud && (cloudOwned.length > 0 || Object.keys(cloudLevels).length > 0)) {
+          setRoster({ owned: cloudOwned, levels: cloudLevels })
+          setSyncText('已从账号读取勾选和等级')
+        } else if (local.owned.length > 0 || Object.keys(local.levels).length > 0) {
+          await fetch('/api/roster', {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(local),
+          })
+          setSyncText('已把这台设备上的勾选保存到账号')
+        } else {
+          setSyncText('已登录，勾选会保存到这个账号')
+        }
+        setAccount({ email: body.email ?? '' })
+        setCloudReady(true)
+      })
+      .catch(() => {
+        setSyncText('账号状态没有读到，勾选仍保存在这台设备上')
+        setCloudReady(true)
+      })
+      .finally(() => setAuthReady(true))
+  }, [])
+
+  useEffect(() => {
+    if (!ready) return
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ owned, levels }))
-  }, [owned, levels])
+    if (!account || !cloudReady) return
+    const timer = window.setTimeout(() => {
+      void fetch('/api/roster', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ owned, levels }),
+      }).then((response) => {
+        setSyncText(response.ok ? '已保存到账号' : '账号保存没有完成，这台设备上的勾选还在')
+      }).catch(() => {
+        setSyncText('账号保存没有完成，这台设备上的勾选还在')
+      })
+    }, 400)
+    return () => window.clearTimeout(timer)
+  }, [account, cloudReady, levels, owned, ready])
 
   const ownedSet = useMemo(() => new Set(owned), [owned])
 
@@ -260,12 +322,36 @@ export default function App() {
         <p className="eyebrow">原神小助手</p>
         <h1>原神小助手</h1>
         <p className="lede">
-          勾选和角色等级会保存在本机。配队按当前这期深境螺旋和幻想真境剧诗的机制来排，并优先使用已经培养的角色。
+          登录后，勾选和角色等级会跟账号保存，换设备也能看到。配队按当前这期深境螺旋和幻想真境剧诗的机制来排，并优先使用已经培养的角色。
         </p>
+        <div className="account-bar">
+          {account ? (
+            <>
+              <span>{account.email || '已登录'}</span>
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => {
+                  void fetch('/api/auth/logout', { method: 'POST', headers: { 'content-type': 'application/json' } })
+                    .then(() => window.location.assign('/'))
+                }}
+              >
+                退出
+              </button>
+            </>
+          ) : (
+            <>
+              <a className="ghost account-link" href="/login">登录</a>
+              <a className="primary account-link" href="/signup">注册</a>
+            </>
+          )}
+          {authReady && !configured ? <span>登录还没有配置好</span> : null}
+        </div>
         <div className="hero-meta">
           <span>已选 {owned.length} / {CHARACTERS.length}</span>
           <span>{ABYSS.period}</span>
           <span>{THEATER.period}</span>
+          <span>{syncText}</span>
         </div>
       </header>
 
