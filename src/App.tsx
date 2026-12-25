@@ -83,7 +83,9 @@ function FoldToggle({
       aria-label={open ? '收起' : '展开'}
       onClick={onClick}
     >
-      <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+      <svg className="fold-arrow" viewBox="0 0 12 12" aria-hidden="true">
+        <path d="M2.1 4.15 6 8.05 9.9 4.15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </button>
   )
 }

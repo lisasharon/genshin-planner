@@ -141,11 +141,17 @@
 
 .fold-toggle {
   flex: none;
+  display: grid;
+  place-items: center;
   width: 32px;
   height: 32px;
   padding: 0;
-  font-size: 16px;
-  line-height: 1;
+  color: #e8eef8;
+}
+
+.fold-arrow {
+  width: 12px;
+  height: 12px;
 }
 
 .panel-body {
