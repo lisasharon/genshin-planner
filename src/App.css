@@ -576,6 +576,13 @@ button {
   flex: none;
 }
 
+.account-bar span {
+  max-width: 16em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .account-link {
   display: inline-flex;
   align-items: center;
