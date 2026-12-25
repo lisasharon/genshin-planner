@@ -1,0 +1,492 @@
+.page {
+  width: min(1180px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 32px 0 64px;
+}
+
+.hero, .panel, .team-card {
+  background: rgba(16, 22, 34, 0.88);
+  border: 1px solid rgba(232, 214, 170, 0.16);
+  border-radius: 20px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+}
+
+.hero, .panel {
+  padding: 24px;
+}
+
+.hero h1, .panel h2, .team-card h3, .element-block h3 {
+  margin: 0;
+  font-family: "Noto Serif SC", "Songti SC", serif;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: #e4c98a;
+  letter-spacing: 0.08em;
+  font-size: 13px;
+}
+
+.lede, .panel p, .notes, .warnings, .act-list, .floor-list {
+  color: #d5dbe6;
+  line-height: 1.6;
+}
+
+.hero-meta, .toolbar, .chip-row, .element-block header, .team-card header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.hero-meta {
+  margin-top: 16px;
+  color: #b7c0ce;
+  font-size: 14px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fold-toggle {
+  flex: none;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.panel-body {
+  margin-top: 12px;
+}
+
+.season-grid, .team-grid, .results {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.season-grid, .team-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.floor-list details, .act-list li, .team-card {
+  margin-top: 12px;
+}
+
+.floor-list ul, .notes, .warnings, .act-list {
+  padding-left: 18px;
+}
+
+.floor-list li, .act-list li {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+}
+
+.chip-row {
+  margin-top: 12px;
+}
+
+.chip-row em {
+  font-style: normal;
+  background: rgba(228, 201, 138, 0.12);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.toolbar {
+  margin-bottom: 8px;
+}
+
+.roster {
+  margin-top: 16px;
+}
+
+.roster .panel-head {
+  margin-bottom: 4px;
+}
+
+.generate-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+input[type="text"], .toolbar input[type="text"], .toolbar input:not([type="checkbox"]) {
+  min-width: 180px;
+  border: 1px solid rgba(232, 214, 170, 0.24);
+  background: #0d1420;
+  color: inherit;
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.check {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #d5dbe6;
+}
+
+button {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.primary {
+  background: #e4c98a;
+  color: #1b1408;
+  font-weight: 700;
+}
+
+.ghost {
+  background: transparent;
+  color: #e4c98a;
+  border: 1px solid rgba(228, 201, 138, 0.35);
+}
+
+.element-block {
+  margin-top: 22px;
+}
+
+.element-block header span {
+  color: #b7c0ce;
+}
+
+.element-block .fold-toggle {
+  margin-left: auto;
+}
+
+.char-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.char-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 28px 8px 10px;
+  border-radius: 16px;
+  background: #121a28;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.char-level {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  max-width: 68px;
+  padding: 2px 4px;
+  border: 1px solid #3a465c;
+  border-radius: 8px;
+  background: #0d1420;
+  color: #e8eef8;
+  font-size: 11px;
+}
+
+.char-level-text {
+  color: #b7c0ce;
+  font-size: 12px;
+}
+
+.char-card.selected {
+  border-color: #e4c98a;
+  background: #1a2436;
+}
+
+.char-card input {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+
+.avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #0d1420;
+}
+
+.avatar.fallback {
+  display: grid;
+  place-items: center;
+  color: #101622;
+  font-weight: 700;
+}
+
+.char-name {
+  font-size: 14px;
+}
+
+.char-meta {
+  color: #9aa6b8;
+  font-size: 12px;
+}
+
+.team-card {
+  padding: 16px;
+  content-visibility: auto;
+  contain-intrinsic-size: 220px;
+}
+
+.team-names {
+  margin: 12px 0 0;
+  color: #f4efe4;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.half-plan h4 {
+  margin: 16px 0 0;
+  font-family: "Noto Serif SC", "Songti SC", serif;
+}
+
+.act-tip, .stamina-note {
+  margin: 8px 0 0;
+  color: #c9d3e2;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.blessing-list, .blessing-advice {
+  margin-top: 16px;
+}
+
+.blessing-list p, .blessing-advice p {
+  margin: 8px 0 0;
+}
+
+.blessing-list strong, .blessing-advice h3 {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.blessing-list span {
+  color: #c9d3e2;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.lineup-card h3 {
+  margin: 0;
+  font-family: "Noto Serif SC", "Songti SC", serif;
+}
+
+.lineup-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.lineup-card {
+  padding: 16px;
+  background: rgba(16, 22, 34, 0.88);
+  border: 1px solid rgba(232, 214, 170, 0.16);
+  border-radius: 20px;
+}
+
+.lineup-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lineup-halves {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.lineup-card .team-card {
+  margin-top: 0;
+}
+
+.team-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.rotation-title {
+  margin: 12px 0 0;
+  color: #e4c98a;
+  font-size: 13px;
+}
+
+.rotation {
+  margin: 8px 0 0;
+}
+
+.badge {
+  margin-left: auto;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.badge.ok {
+  background: rgba(90, 176, 122, 0.2);
+  color: #9be0b4;
+}
+
+.badge.warn {
+  background: rgba(224, 164, 88, 0.18);
+  color: #f0c48a;
+}
+
+.warnings {
+  color: #f0c48a;
+}
+
+.banners {
+  margin-top: 16px;
+}
+
+.banner-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.banner-group + .banner-group {
+  margin-top: 24px;
+}
+
+.banner-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 16px;
+  background: #121a28;
+}
+
+.banner-card.featured {
+  border: 1px solid rgba(228, 201, 138, 0.45);
+}
+
+.banner-card h3, .banner-subtitle {
+  margin: 0;
+  font-family: "Noto Serif SC", "Songti SC", serif;
+}
+
+.banner-card p {
+  margin: 4px 0 8px;
+}
+
+.banner-card .badge {
+  margin-left: 0;
+}
+
+.pickup {
+  color: #e4c98a;
+  font-size: 12px;
+}
+
+.stats-panel {
+  margin-top: 16px;
+}
+
+.stats-panel h3, .floor-plan h3 {
+  margin: 16px 0 0;
+  font-family: "Noto Serif SC", "Songti SC", serif;
+}
+
+.floor-plan .panel-head {
+  margin-top: 16px;
+}
+
+.floor-plan .panel-head h3 {
+  margin: 0;
+}
+
+.stat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.stat-row span {
+  background: rgba(228, 201, 138, 0.12);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.pull-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 12px;
+}
+
+.pull-list li {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 8px 10px;
+  align-items: center;
+}
+
+.pull-list p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.floor-plan + .floor-plan, .act-plans {
+  margin-top: 16px;
+}
+
+.act-plans {
+  display: grid;
+  gap: 12px;
+}
+
+@media (max-width: 860px) {
+  .season-grid, .team-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .banner-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .banner-card .avatar {
+    width: 48px;
+    height: 48px;
+  }
+
+  .banner-card .eyebrow {
+    letter-spacing: 0.02em;
+    font-size: 12px;
+  }
+
+  .banner-card h3 {
+    font-size: 16px;
+  }
+
+  .banner-card p {
+    margin: 2px 0 6px;
+    font-size: 13px;
+  }
+}
