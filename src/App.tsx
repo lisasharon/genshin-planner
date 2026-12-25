@@ -31,14 +31,18 @@ type StatFilter =
   | { kind: 'rarity'; rarity: 4 | 5 }
   | { kind: 'element'; element: Element }
 
+const KNOWN_CHARACTER_IDS = new Set(CHARACTERS.map((character) => character.id))
+
 function parseOwned(value: unknown) {
-  return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []
+  return Array.isArray(value) ? value.filter((id) => typeof id === 'string' && KNOWN_CHARACTER_IDS.has(id)) : []
 }
 
 function parseLevels(value: unknown): CharacterLevels {
   if (!value || typeof value !== 'object') return {}
   return Object.fromEntries(
-    Object.entries(value as Record<string, unknown>).filter((entry): entry is [string, number] => typeof entry[1] === 'number'),
+    Object.entries(value as Record<string, unknown>).filter((entry): entry is [string, number] => (
+      typeof entry[1] === 'number' && KNOWN_CHARACTER_IDS.has(entry[0])
+    )),
   )
 }
 

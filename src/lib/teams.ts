@@ -152,9 +152,9 @@ const FIRST_HALF: Template[] = [
     name: '星超导',
     score: 40,
     slots: [
-      ['anastasya', 'mitya', 'sandrone', 'wriothesley', 'cyno', 'traveler-cryo'],
+      ['anastasya', 'mitya', 'sandrone', 'wriothesley', 'cyno'],
       ['danica', 'odette', 'yae', 'alyosha', 'fischl'],
-      ['odette', 'anastasya', 'traveler-cryo', 'citlali', 'layla', 'rosaria'],
+      ['odette', 'anastasya', 'citlali', 'layla', 'rosaria'],
       ['danica', 'diona', 'qiqi', 'alyosha', 'zhongli', 'bennett', 'kokomi'],
     ],
     notes: ['上半吃星烁反应伤害加成。冰与雷同时在场，并尽量带能转化星超导的角色。'],
@@ -167,8 +167,8 @@ const FIRST_HALF: Template[] = [
     name: '星扩散',
     score: 36,
     slots: [
-      ['vesna', 'mizuki', 'anastasya', 'traveler-cryo'],
-      ['odette', 'anastasya', 'traveler-cryo', 'citlali'],
+      ['vesna', 'mizuki', 'anastasya'],
+      ['odette', 'anastasya', 'citlali'],
       ['vodyanitsa', 'faruzan', 'sucrose', 'jean'],
       ['qiqi', 'diona', 'jean', 'xianyun', 'vodyanitsa'],
     ],
@@ -227,7 +227,7 @@ const FLOOR11_FIRST: Template[] = [
     name: '冰伤星超导',
     score: 40,
     slots: [
-      ['anastasya', 'sandrone', 'skirk', 'wriothesley', 'ayaka', 'traveler-cryo'],
+      ['anastasya', 'sandrone', 'skirk', 'wriothesley', 'ayaka'],
       ['danica', 'odette', 'yae', 'fischl', 'alyosha', 'raiden'],
       ['odette', 'citlali', 'shenhe', 'rosaria', 'layla'],
       ['danica', 'diona', 'qiqi', 'kokomi', 'bennett', 'zhongli'],
