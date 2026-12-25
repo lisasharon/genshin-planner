@@ -17,9 +17,10 @@ const LEVEL_OPTIONS = [
 ]
 
 const TABS = [
-  { id: 'mine', label: '我的角色' },
-  { id: 'stats', label: '元素统计' },
   { id: 'banners', label: '卡池' },
+  { id: 'mine', label: '我的角色' },
+  { id: 'roster', label: '全部角色' },
+  { id: 'stats', label: '元素统计' },
   { id: 'abyss', label: '深境螺旋' },
   { id: 'theater', label: '幻想真境' },
 ] as const
@@ -291,7 +292,7 @@ export default function App() {
   const [roster, setRoster] = useState(() => loadRoster())
   const owned = roster.owned
   const levels = roster.levels
-  const [tab, setTab] = useState<TabId>('mine')
+  const [tab, setTab] = useState<TabId>('banners')
   const [query, setQuery] = useState('')
   const [onlyOwned, setOnlyOwned] = useState(false)
   const [useOpeningTrials, setUseOpeningTrials] = useState(true)
@@ -481,12 +482,15 @@ export default function App() {
                     </section>
                   )
                 })}
-                {ownedCharacters.length === 0 && <p className="empty-hint">还没有勾选角色，请在下方全部角色里勾选。</p>}
+                {ownedCharacters.length === 0 && <p className="empty-hint">还没有勾选角色，请到全部角色里勾选。</p>}
               </div>
             )}
           </section>
+        </>
+      )}
 
-          <section className="panel roster">
+      {tab === 'roster' && (
+        <section className="panel roster">
             <div className="panel-head">
               <h2>全部角色</h2>
               <FoldToggle open={rosterOpen} controls="roster-details" onClick={() => setRosterOpen((open) => !open)} />
@@ -576,8 +580,7 @@ export default function App() {
                 生成幻想满星配队
               </button>
             </div>
-          </section>
-        </>
+        </section>
       )}
 
       {tab === 'stats' && (
