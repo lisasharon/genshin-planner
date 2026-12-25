@@ -9,7 +9,9 @@ function clean(value: string) {
 }
 
 function readEnv(name: SecretName) {
-  const value = name === "SUPABASE_URL" ? process.env.SUPABASE_URL : process.env.SUPABASE_ANON_KEY;
+  const dedicated = name === "SUPABASE_URL" ? process.env.GENSHIN_SUPABASE_URL : process.env.GENSHIN_SUPABASE_ANON_KEY;
+  const fallback = name === "SUPABASE_URL" ? process.env.SUPABASE_URL : process.env.SUPABASE_ANON_KEY;
+  const value = typeof dedicated === "string" && clean(dedicated) !== "" ? dedicated : fallback;
   return typeof value === "string" ? clean(value) : "";
 }
 
