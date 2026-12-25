@@ -317,7 +317,6 @@ export default function App() {
   })
   const [accountEmail, setAccountEmail] = useState<string | null>(null)
   const [authReady, setAuthReady] = useState(false)
-  const [authConfigured, setAuthConfigured] = useState(false)
   const [elementOpen, setElementOpen] = useState<Record<Element, boolean>>({
     pyro: true,
     hydro: true,
@@ -334,9 +333,8 @@ export default function App() {
       setRoster(loadRoster())
       try {
         const response = await fetch('/api/auth/session')
-        const payload = (await response.json()) as { configured?: boolean; user?: { email?: string | null } | null }
+        const payload = (await response.json()) as { user?: { email?: string | null } | null }
         if (cancelled) return
-        setAuthConfigured(Boolean(payload.configured))
         const email = payload.user?.email ?? null
         setAccountEmail(email)
         if (email) {
@@ -478,25 +476,26 @@ export default function App() {
 
   return (
     <div className="page">
-      <div className="topbar">
-        <div className="account-bar">
-          {accountEmail ? (
-            <>
-              <span>{accountEmail}</span>
-              <button type="button" className="ghost" onClick={() => void logout()}>登出</button>
-            </>
-          ) : (
-            <>
-              <a className="ghost account-link" href="/login">登录</a>
-              <a className="ghost account-link" href="/signup">注册</a>
-              {!authConfigured && authReady && <span className="empty-hint">登录还没有配置好</span>}
-            </>
-          )}
-        </div>
-      </div>
       <header className="hero">
-        <p className="eyebrow">原神小助手</p>
-        <h1>原神小助手</h1>
+        <div className="hero-head">
+          <div>
+            <p className="eyebrow">原神小助手</p>
+            <h1>原神小助手</h1>
+          </div>
+          <div className="account-bar">
+            {accountEmail ? (
+              <>
+                <span>{accountEmail}</span>
+                <button type="button" className="ghost" onClick={() => void logout()}>登出</button>
+              </>
+            ) : (
+              <>
+                <a className="ghost account-link" href="/login">登录</a>
+                <a className="ghost account-link" href="/signup">注册</a>
+              </>
+            )}
+          </div>
+        </div>
         <p className="lede">
           {accountEmail ? '勾选和角色等级会保存在这个账号里。' : '勾选和角色等级会保存在本机。登录后会改存到账号。'}
           配队按当前这期深境螺旋和幻想真境剧诗的机制来排，并优先使用已经培养的角色。
