@@ -4,11 +4,11 @@
   padding: 24px 0 64px;
 }
 
-.topbar {
+.hero-head {
   display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  margin-bottom: 12px;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
 }
 
 .tabs {
@@ -569,10 +569,11 @@ button {
 
 .account-bar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 10px;
   align-items: center;
   justify-content: flex-end;
+  flex: none;
 }
 
 .account-link {
@@ -649,14 +650,8 @@ button {
     margin-right: -4px;
   }
 
-  .topbar {
-    margin-bottom: 10px;
-  }
-
-  .account-bar .empty-hint {
-    width: 100%;
-    margin: 0;
-    text-align: right;
+  .hero-head {
+    flex-wrap: wrap;
   }
 
   .banner-card {
