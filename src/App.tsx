@@ -18,8 +18,8 @@ const LEVEL_OPTIONS = [
 
 const TABS = [
   { id: 'banners', label: '卡池' },
-  { id: 'mine', label: '我的角色' },
   { id: 'roster', label: '全部角色' },
+  { id: 'mine', label: '我的角色' },
   { id: 'abyss', label: '深境螺旋' },
   { id: 'theater', label: '幻想真境' },
 ] as const
