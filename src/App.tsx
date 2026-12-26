@@ -350,6 +350,9 @@ export default function App() {
   const [savedRosterKey, setSavedRosterKey] = useState('')
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [mineEditing, setMineEditing] = useState(false)
+  const [picked, setPicked] = useState<string[]>([])
+  const [pickLevels, setPickLevels] = useState<CharacterLevels>({})
+  const [pickConstellations, setPickConstellations] = useState<CharacterConstellations>({})
   const toolbarRef = useRef<HTMLDivElement | null>(null)
   const [tab, setTab] = useState<TabId>('banners')
   const [query, setQuery] = useState('')
@@ -442,7 +445,12 @@ export default function App() {
     }
   }, [tab, rosterOpen, query])
 
-  const dirty = authReady && rosterKey(roster) !== savedRosterKey
+  const dirty = authReady && (
+    picked.length > 0
+    || Object.keys(pickLevels).length > 0
+    || Object.keys(pickConstellations).length > 0
+    || rosterKey(roster) !== savedRosterKey
+  )
   const showRosterSave = tab === 'roster' && (dirty || saveState === 'saving' || saveState === 'error')
 
   const persistRoster = async (next: RosterState) => {
@@ -460,13 +468,25 @@ export default function App() {
       }
       setSavedRosterKey(rosterKey(next))
       setSaveState('saved')
+      return true
     } catch {
       setSaveState('error')
+      return false
     }
   }
 
   const saveRoster = async () => {
-    await persistRoster(roster)
+    const next = {
+      owned: [...new Set([...roster.owned, ...picked])],
+      levels: { ...roster.levels, ...pickLevels },
+      constellations: { ...roster.constellations, ...pickConstellations },
+    }
+    const saved = await persistRoster(next)
+    if (!saved) return
+    setRoster(next)
+    setPicked([])
+    setPickLevels({})
+    setPickConstellations({})
   }
 
   const logout = async () => {
@@ -479,6 +499,7 @@ export default function App() {
   }
 
   const ownedSet = useMemo(() => new Set(owned), [owned])
+  const pickedSet = useMemo(() => new Set(picked), [picked])
 
   const ownedCharacters = useMemo(
     () => CHARACTERS.filter((character) => ownedSet.has(character.id)).sort((a, b) => b.rarity - a.rarity || a.name.localeCompare(b.name, 'zh-CN')),
@@ -488,11 +509,11 @@ export default function App() {
   const visible = useMemo(() => {
     const keyword = query.trim()
     return CHARACTERS.filter((character) => {
-      if (onlyOwned && !ownedSet.has(character.id)) return false
+      if (onlyOwned && !pickedSet.has(character.id)) return false
       if (!keyword) return true
       return character.name.includes(keyword)
     })
-  }, [ownedSet, onlyOwned, query])
+  }, [onlyOwned, pickedSet, query])
 
   const stats = useMemo(() => {
     const selected = ownedCharacters
@@ -553,12 +574,23 @@ export default function App() {
     setOwned((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
   }
 
+  const togglePick = (id: string) => {
+    setSaveState('idle')
+    setPicked((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
+  }
+
   const setLevel = (id: string, level: number) => {
     commitRoster((current) => ({
       ...current,
       owned: current.owned.includes(id) ? current.owned : [...current.owned, id],
       levels: { ...current.levels, [id]: level },
     }), tab === 'mine')
+  }
+
+  const setPickLevel = (id: string, level: number) => {
+    setSaveState('idle')
+    setPicked((current) => (current.includes(id) ? current : [...current, id]))
+    setPickLevels((current) => ({ ...current, [id]: level }))
   }
 
   const setConstellation = (id: string, constellation: number) => {
@@ -569,9 +601,16 @@ export default function App() {
     }), tab === 'mine')
   }
 
-  const toggleElement = (element: Element, checked: boolean) => {
+  const setPickConstellation = (id: string, constellation: number) => {
+    setSaveState('idle')
+    setPicked((current) => (current.includes(id) ? current : [...current, id]))
+    setPickConstellations((current) => ({ ...current, [id]: constellation }))
+  }
+
+  const togglePickElement = (element: Element, checked: boolean) => {
     const ids = CHARACTERS.filter((item) => item.element === element).map((item) => item.id)
-    setOwned((current) => {
+    setSaveState('idle')
+    setPicked((current) => {
       const next = new Set(current)
       ids.forEach((id) => (checked ? next.add(id) : next.delete(id)))
       return [...next]
@@ -826,7 +865,17 @@ export default function App() {
                     />
                     剧诗使用开幕试用
                   </label>
-                  <button type="button" className="ghost" onClick={() => setOwned([])}>清空</button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={() => {
+                      setPicked([])
+                      setPickLevels({})
+                      setPickConstellations({})
+                    }}
+                  >
+                    清空
+                  </button>
                   {showRosterSave && (
                     <>
                       <button type="button" className="primary save-inline" onClick={() => void saveRoster()} disabled={saveState === 'saving'}>
@@ -843,6 +892,7 @@ export default function App() {
                     .sort((a, b) => b.rarity - a.rarity)
                   const allIds = CHARACTERS.filter((character) => character.element === element.id)
                   const selectedCount = allIds.filter((character) => ownedSet.has(character.id)).length
+                  const pickedCount = allIds.filter((character) => pickedSet.has(character.id)).length
                   const open = elementOpen[element.id]
                   if (group.length === 0) return null
                   return (
@@ -850,8 +900,8 @@ export default function App() {
                       <header>
                         <h3 style={{ color: element.color }}>{element.name}元素</h3>
                         <span>{selectedCount} / {allIds.length}</span>
-                        <button type="button" className="ghost" onClick={() => toggleElement(element.id, selectedCount !== allIds.length)}>
-                          {selectedCount === allIds.length ? '取消本元素' : '全选本元素'}
+                        <button type="button" className="ghost" onClick={() => togglePickElement(element.id, pickedCount !== allIds.length)}>
+                          {pickedCount === allIds.length ? '取消本元素' : '全选本元素'}
                         </button>
                         <FoldToggle
                           open={open}
@@ -863,12 +913,12 @@ export default function App() {
                         <div id={`element-${element.id}`}>
                           <CharacterGrid
                             characters={group}
-                            ownedSet={ownedSet}
-                            levels={levels}
-                            constellations={constellations}
-                            onToggle={toggle}
-                            onLevel={setLevel}
-                            onConstellation={setConstellation}
+                            ownedSet={pickedSet}
+                            levels={pickLevels}
+                            constellations={pickConstellations}
+                            onToggle={togglePick}
+                            onLevel={setPickLevel}
+                            onConstellation={setPickConstellation}
                             emptyText="没有符合条件的角色。"
                           />
                         </div>
