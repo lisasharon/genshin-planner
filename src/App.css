@@ -305,6 +305,23 @@ button {
   color: #7a6b86;
 }
 
+.list-head {
+  align-items: center;
+  min-height: 32px;
+}
+
+.list-head h3,
+.list-head span {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  line-height: 1;
+}
+
+.list-head span {
+  font-size: 14px;
+}
+
 .element-block .fold-toggle {
   margin-left: auto;
 }
@@ -571,6 +588,10 @@ button {
 .stats-panel h3, .floor-plan h3 {
   margin: 16px 0 0;
   font-family: "Noto Serif SC", "Songti SC", serif;
+}
+
+.stats-panel .list-head h3 {
+  margin: 0;
 }
 
 .floor-plan .panel-head {
