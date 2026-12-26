@@ -7,8 +7,14 @@
 .hero-head {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.hero-head .eyebrow {
+  margin: 0;
+  flex: none;
 }
 
 .tabs {
@@ -573,13 +579,20 @@ button {
   gap: 10px;
   align-items: center;
   justify-content: flex-end;
-  flex: none;
+  min-width: 0;
 }
 
 .account-bar span {
+  min-width: 0;
   max-width: 16em;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-bar .ghost,
+.account-link {
+  flex: none;
   white-space: nowrap;
 }
 
@@ -658,7 +671,25 @@ button {
   }
 
   .hero-head {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .account-bar {
+    gap: 8px;
+  }
+
+  .hero-head .eyebrow {
+    letter-spacing: 0.02em;
+  }
+
+  .account-bar span {
+    font-size: 13px;
+  }
+
+  .account-bar .ghost,
+  .account-link {
+    padding: 6px 12px;
   }
 
   .banner-card {
