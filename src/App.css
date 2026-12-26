@@ -367,6 +367,16 @@ button {
   left: 8px;
 }
 
+.char-card.no-check {
+  cursor: default;
+}
+
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .avatar {
   width: 64px;
   height: 64px;

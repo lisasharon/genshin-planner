@@ -143,6 +143,7 @@ function CharacterCard({
   onToggle,
   onLevel,
   onConstellation,
+  showCheckbox = true,
 }: {
   character: Character
   checked: boolean
@@ -151,18 +152,23 @@ function CharacterCard({
   onToggle: (id: string) => void
   onLevel: (id: string, level: number) => void
   onConstellation: (id: string, constellation: number) => void
+  showCheckbox?: boolean
 }) {
   return (
     <div
-      className={checked ? 'char-card selected' : 'char-card'}
-      onClick={() => onToggle(character.id)}
+      className={`${checked ? 'char-card selected' : 'char-card'}${showCheckbox ? '' : ' no-check'}`}
+      onClick={() => {
+        if (showCheckbox) onToggle(character.id)
+      }}
     >
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={() => onToggle(character.id)}
-        onClick={(event) => event.stopPropagation()}
-      />
+      {showCheckbox && (
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={() => onToggle(character.id)}
+          onClick={(event) => event.stopPropagation()}
+        />
+      )}
       <select
         className="char-level"
         aria-label={`${character.name}等级`}
@@ -205,6 +211,7 @@ function CharacterGrid({
   onLevel,
   onConstellation,
   emptyText,
+  showCheckbox = true,
 }: {
   characters: Character[]
   ownedSet: Set<string>
@@ -214,6 +221,7 @@ function CharacterGrid({
   onLevel: (id: string, level: number) => void
   onConstellation: (id: string, constellation: number) => void
   emptyText: string
+  showCheckbox?: boolean
 }) {
   if (characters.length === 0) return <p className="empty-hint">{emptyText}</p>
   return (
@@ -228,6 +236,7 @@ function CharacterGrid({
           onToggle={onToggle}
           onLevel={onLevel}
           onConstellation={onConstellation}
+          showCheckbox={showCheckbox}
         />
       ))}
     </div>
@@ -340,6 +349,7 @@ export default function App() {
   const constellations = roster.constellations
   const [savedRosterKey, setSavedRosterKey] = useState('')
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [mineEditing, setMineEditing] = useState(false)
   const toolbarRef = useRef<HTMLDivElement | null>(null)
   const [tab, setTab] = useState<TabId>('banners')
   const [query, setQuery] = useState('')
@@ -433,25 +443,30 @@ export default function App() {
   }, [tab, rosterOpen, query])
 
   const dirty = authReady && rosterKey(roster) !== savedRosterKey
+  const showRosterSave = tab === 'roster' && (dirty || saveState === 'saving' || saveState === 'error')
 
-  const saveRoster = async () => {
+  const persistRoster = async (next: RosterState) => {
     setSaveState('saving')
     try {
       if (accountEmail) {
         const response = await fetch('/api/roster', {
           method: 'PUT',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(roster),
+          body: JSON.stringify(next),
         })
         if (!response.ok) throw new Error('save failed')
       } else {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(roster))
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
       }
-      setSavedRosterKey(rosterKey(roster))
+      setSavedRosterKey(rosterKey(next))
       setSaveState('saved')
     } catch {
       setSaveState('error')
     }
+  }
+
+  const saveRoster = async () => {
+    await persistRoster(roster)
   }
 
   const logout = async () => {
@@ -518,12 +533,20 @@ export default function App() {
     [theaterGenerated, owned, useOpeningTrials, levels],
   )
 
-  const setOwned = (next: string[] | ((current: string[]) => string[])) => {
+  const commitRoster = (updater: (current: RosterState) => RosterState, autosave: boolean) => {
     setSaveState('idle')
-    setRoster((current) => ({
+    setRoster((current) => {
+      const next = updater(current)
+      if (autosave) void persistRoster(next)
+      return next
+    })
+  }
+
+  const setOwned = (next: string[] | ((current: string[]) => string[])) => {
+    commitRoster((current) => ({
       ...current,
       owned: typeof next === 'function' ? next(current.owned) : next,
-    }))
+    }), tab === 'mine')
   }
 
   const toggle = (id: string) => {
@@ -531,21 +554,19 @@ export default function App() {
   }
 
   const setLevel = (id: string, level: number) => {
-    setSaveState('idle')
-    setRoster((current) => ({
+    commitRoster((current) => ({
       ...current,
       owned: current.owned.includes(id) ? current.owned : [...current.owned, id],
       levels: { ...current.levels, [id]: level },
-    }))
+    }), tab === 'mine')
   }
 
   const setConstellation = (id: string, constellation: number) => {
-    setSaveState('idle')
-    setRoster((current) => ({
+    commitRoster((current) => ({
       ...current,
       owned: current.owned.includes(id) ? current.owned : [...current.owned, id],
       constellations: { ...current.constellations, [id]: constellation },
-    }))
+    }), tab === 'mine')
   }
 
   const toggleElement = (element: Element, checked: boolean) => {
@@ -575,7 +596,7 @@ export default function App() {
   }
 
   return (
-    <div className={dirty || tab === 'roster' || tab === 'mine' ? 'page has-save-dock' : 'page'}>
+    <div className={showRosterSave ? 'page has-save-dock' : 'page'}>
       <header className="hero">
         <div className="hero-head">
           <p className="eyebrow">原神小助手</p>
@@ -625,17 +646,23 @@ export default function App() {
           <section className="panel mine-panel">
             <div className="panel-head">
               <h2>我的角色</h2>
-              <FoldToggle open={mineOpen} controls="mine-details" onClick={() => setMineOpen((open) => !open)} />
+              <div className="panel-actions">
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => {
+                    setMineOpen(true)
+                    setMineEditing((editing) => !editing)
+                  }}
+                >
+                  {mineEditing ? '完成' : '编辑'}
+                </button>
+                <FoldToggle open={mineOpen} controls="mine-details" onClick={() => setMineOpen((open) => !open)} />
+              </div>
             </div>
             {mineOpen && (
               <div id="mine-details" className="panel-body">
-                <p>已持有 {ownedCharacters.length} 人，其中五星 {stats.fiveStar}、四星 {stats.fourStar}。点下方角色可以取消持有，也可以改等级和命座。</p>
-                <div className="save-row">
-                  <button type="button" className="primary" onClick={() => void saveRoster()} disabled={saveState === 'saving'}>
-                    {saveState === 'saving' ? '正在保存…' : '保存'}
-                  </button>
-                  <span className="save-status">{saveState === 'saved' && !dirty ? '已保存' : dirty ? '有未保存的更改' : saveState === 'error' ? '没有保存成功' : ''}</span>
-                </div>
+                <p>已持有 {ownedCharacters.length} 人，其中五星 {stats.fiveStar}、四星 {stats.fourStar}。可以改等级和命座。点编辑后，角色卡片上会出现勾选框，用来取消持有。</p>
                 {ELEMENTS.map((element) => {
                   const group = ownedCharacters.filter((character) => character.element === element.id)
                   if (group.length === 0) return null
@@ -654,6 +681,7 @@ export default function App() {
                         onLevel={setLevel}
                         onConstellation={setConstellation}
                         emptyText="这一元素还没有已选角色。"
+                        showCheckbox={mineEditing}
                       />
                     </section>
                   )
@@ -731,6 +759,7 @@ export default function App() {
                 onLevel={setLevel}
                 onConstellation={setConstellation}
                 emptyText="这一项还没有已选的五星角色。"
+                showCheckbox={mineEditing}
               />
             </section>
             <section className="element-block">
@@ -747,6 +776,7 @@ export default function App() {
                 onLevel={setLevel}
                 onConstellation={setConstellation}
                 emptyText="这一项还没有已选的其他角色。"
+                showCheckbox={mineEditing}
               />
             </section>
           </div>
@@ -797,10 +827,14 @@ export default function App() {
                     剧诗使用开幕试用
                   </label>
                   <button type="button" className="ghost" onClick={() => setOwned([])}>清空</button>
-                  <button type="button" className="primary save-inline" onClick={() => void saveRoster()} disabled={saveState === 'saving'}>
-                    {saveState === 'saving' ? '正在保存…' : '保存'}
-                  </button>
-                  <span className="save-status">{saveState === 'saved' && !dirty ? '已保存' : dirty ? '有未保存的更改' : saveState === 'error' ? '没有保存成功' : ''}</span>
+                  {showRosterSave && (
+                    <>
+                      <button type="button" className="primary save-inline" onClick={() => void saveRoster()} disabled={saveState === 'saving'}>
+                        {saveState === 'saving' ? '正在保存…' : '保存'}
+                      </button>
+                      <span className="save-status">{saveState === 'error' ? '没有保存成功' : '有未保存的更改'}</span>
+                    </>
+                  )}
                 </div>
 
                 {ELEMENTS.map((element) => {
@@ -1102,9 +1136,9 @@ export default function App() {
         </>
       )}
 
-      {(tab === 'roster' || tab === 'mine' || dirty) && (
+      {showRosterSave && (
         <div className="save-dock">
-          <span className="save-status">{saveState === 'saved' && !dirty ? '已保存' : dirty ? '有未保存的更改' : saveState === 'error' ? '没有保存成功' : '选好后点保存'}</span>
+          <span className="save-status">{saveState === 'error' ? '没有保存成功' : '有未保存的更改'}</span>
           <button type="button" className="primary" onClick={() => void saveRoster()} disabled={saveState === 'saving'}>
             {saveState === 'saving' ? '正在保存…' : '保存'}
           </button>
