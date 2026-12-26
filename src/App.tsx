@@ -350,6 +350,8 @@ export default function App() {
   const [savedRosterKey, setSavedRosterKey] = useState('')
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [mineEditing, setMineEditing] = useState(false)
+  const [fiveStarListOpen, setFiveStarListOpen] = useState(true)
+  const [otherListOpen, setOtherListOpen] = useState(true)
   const [picked, setPicked] = useState<string[]>([])
   const [pickLevels, setPickLevels] = useState<CharacterLevels>({})
   const [pickConstellations, setPickConstellations] = useState<CharacterConstellations>({})
@@ -654,12 +656,7 @@ export default function App() {
           </div>
         </div>
         <h1>原神小助手</h1>
-        <p className="lede">
-          {accountEmail ? '勾选和角色等级会保存在这个账号里。' : '勾选和角色等级会保存在本机。登录后会改存到账号。'}
-          配队按当前这期深境螺旋和幻想真境剧诗的机制来排，并优先使用已经培养的角色。
-        </p>
         <div className="hero-meta">
-          <span>已选 {owned.length} / {CHARACTERS.length}</span>
           <span>{ABYSS.period}</span>
           <span>{THEATER.period}</span>
         </div>
@@ -785,38 +782,48 @@ export default function App() {
           <div className="stat-detail">
             <h3>{filterTitle(statFilter)}</h3>
             <section className="element-block">
-              <header>
+              <header className="list-head">
                 <h3>五星角色</h3>
                 <span>{filteredFiveStar.length} 人</span>
+                <FoldToggle open={fiveStarListOpen} controls="five-star-list" onClick={() => setFiveStarListOpen((open) => !open)} />
               </header>
-              <CharacterGrid
-                characters={filteredFiveStar}
-                ownedSet={ownedSet}
-                levels={levels}
-                constellations={constellations}
-                onToggle={toggle}
-                onLevel={setLevel}
-                onConstellation={setConstellation}
-                emptyText="这一项还没有已选的五星角色。"
-                showCheckbox={mineEditing}
-              />
+              {fiveStarListOpen && (
+                <div id="five-star-list">
+                  <CharacterGrid
+                    characters={filteredFiveStar}
+                    ownedSet={ownedSet}
+                    levels={levels}
+                    constellations={constellations}
+                    onToggle={toggle}
+                    onLevel={setLevel}
+                    onConstellation={setConstellation}
+                    emptyText="这一项还没有已选的五星角色。"
+                    showCheckbox={mineEditing}
+                  />
+                </div>
+              )}
             </section>
             <section className="element-block">
-              <header>
+              <header className="list-head">
                 <h3>其他角色</h3>
                 <span>{filteredOthers.length} 人</span>
+                <FoldToggle open={otherListOpen} controls="other-list" onClick={() => setOtherListOpen((open) => !open)} />
               </header>
-              <CharacterGrid
-                characters={filteredOthers}
-                ownedSet={ownedSet}
-                levels={levels}
-                constellations={constellations}
-                onToggle={toggle}
-                onLevel={setLevel}
-                onConstellation={setConstellation}
-                emptyText="这一项还没有已选的其他角色。"
-                showCheckbox={mineEditing}
-              />
+              {otherListOpen && (
+                <div id="other-list">
+                  <CharacterGrid
+                    characters={filteredOthers}
+                    ownedSet={ownedSet}
+                    levels={levels}
+                    constellations={constellations}
+                    onToggle={toggle}
+                    onLevel={setLevel}
+                    onConstellation={setConstellation}
+                    emptyText="这一项还没有已选的其他角色。"
+                    showCheckbox={mineEditing}
+                  />
+                </div>
+              )}
             </section>
           </div>
           </div>
