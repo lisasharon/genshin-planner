@@ -479,10 +479,7 @@ export default function App() {
     <div className="page">
       <header className="hero">
         <div className="hero-head">
-          <div>
-            <p className="eyebrow">原神小助手</p>
-            <h1>原神小助手</h1>
-          </div>
+          <p className="eyebrow">原神小助手</p>
           <div className="account-bar">
             {accountEmail ? (
               <>
@@ -497,6 +494,7 @@ export default function App() {
             )}
           </div>
         </div>
+        <h1>原神小助手</h1>
         <p className="lede">
           {accountEmail ? '勾选和角色等级会保存在这个账号里。' : '勾选和角色等级会保存在本机。登录后会改存到账号。'}
           配队按当前这期深境螺旋和幻想真境剧诗的机制来排，并优先使用已经培养的角色。
