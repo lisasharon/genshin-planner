@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CHARACTERS, ELEMENTS, iconUrl, type Character, type Element } from './data/characters'
 import { ABYSS, BANNERS, THEATER } from './data/season'
 import { maskEmail } from './lib/mask-email'
@@ -17,6 +17,10 @@ const LEVEL_OPTIONS = [
   { value: 80, label: '80级' },
   { value: 90, label: '90级' },
 ]
+const CONSTELLATION_OPTIONS = [0, 1, 2, 3, 4, 5, 6]
+type CharacterConstellations = Record<string, number>
+type RosterState = { owned: string[]; levels: CharacterLevels; constellations: CharacterConstellations }
+const EMPTY_ROSTER: RosterState = { owned: [], levels: {}, constellations: {} }
 
 const TABS = [
   { id: 'banners', label: '卡池' },
@@ -48,20 +52,38 @@ function parseLevels(value: unknown): CharacterLevels {
   )
 }
 
-function loadRoster(): { owned: string[]; levels: CharacterLevels } {
-  if (typeof window === 'undefined') return { owned: [], levels: {} }
+function parseConstellations(value: unknown): CharacterConstellations {
+  if (!value || typeof value !== 'object') return {}
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).filter((entry): entry is [string, number] => (
+      typeof entry[1] === 'number' && Number.isInteger(entry[1]) && entry[1] >= 0 && entry[1] <= 6 && KNOWN_CHARACTER_IDS.has(entry[0])
+    )),
+  )
+}
+
+function normalizeRoster(value: { owned?: unknown; levels?: unknown; constellations?: unknown }): RosterState {
+  return {
+    owned: parseOwned(value.owned),
+    levels: parseLevels(value.levels),
+    constellations: parseConstellations(value.constellations),
+  }
+}
+
+function loadRoster(): RosterState {
+  if (typeof window === 'undefined') return EMPTY_ROSTER
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw) as { owned?: unknown; levels?: unknown }
-      return { owned: parseOwned(parsed.owned), levels: parseLevels(parsed.levels) }
-    }
+    if (raw) return normalizeRoster(JSON.parse(raw) as { owned?: unknown; levels?: unknown; constellations?: unknown })
     const legacy = localStorage.getItem(LEGACY_OWNED_KEY)
-    if (!legacy) return { owned: [], levels: {} }
-    return { owned: parseOwned(JSON.parse(legacy) as unknown), levels: {} }
+    if (!legacy) return EMPTY_ROSTER
+    return { owned: parseOwned(JSON.parse(legacy) as unknown), levels: {}, constellations: {} }
   } catch {
-    return { owned: [], levels: {} }
+    return EMPTY_ROSTER
   }
+}
+
+function rosterKey(roster: RosterState) {
+  return JSON.stringify(roster)
 }
 
 function levelLabel(level: number) {
@@ -117,14 +139,18 @@ function CharacterCard({
   character,
   checked,
   level,
+  constellation,
   onToggle,
   onLevel,
+  onConstellation,
 }: {
   character: Character
   checked: boolean
   level: number
+  constellation: number
   onToggle: (id: string) => void
   onLevel: (id: string, level: number) => void
+  onConstellation: (id: string, constellation: number) => void
 }) {
   return (
     <div
@@ -148,10 +174,21 @@ function CharacterCard({
           <option key={option.value} value={option.value}>{option.label}</option>
         ))}
       </select>
+      <select
+        className="char-constellation"
+        aria-label={`${character.name}命座`}
+        value={constellation}
+        onClick={(event) => event.stopPropagation()}
+        onChange={(event) => onConstellation(character.id, Number(event.target.value))}
+      >
+        {CONSTELLATION_OPTIONS.map((value) => (
+          <option key={value} value={value}>{value}命</option>
+        ))}
+      </select>
       <Avatar character={character} />
       <span className="char-name">{character.name}</span>
       <span className="char-meta">{character.rarity}星 · {character.weapon}</span>
-      {checked && <span className="char-level-text">{levelLabel(level)}</span>}
+      {checked && <span className="char-level-text">{levelLabel(level)} · {constellation}命</span>}
       {BANNERS.current.characters.some((item) => item.id === character.id) && <span className="pickup">本期</span>}
       {BANNERS.previous.characters.some((item) => item.id === character.id) && <span className="pickup">上期</span>}
       {BANNERS.next.characters.some((item) => item.id === character.id) && <span className="pickup">下期</span>}
@@ -163,15 +200,19 @@ function CharacterGrid({
   characters,
   ownedSet,
   levels,
+  constellations,
   onToggle,
   onLevel,
+  onConstellation,
   emptyText,
 }: {
   characters: Character[]
   ownedSet: Set<string>
   levels: CharacterLevels
+  constellations: CharacterConstellations
   onToggle: (id: string) => void
   onLevel: (id: string, level: number) => void
+  onConstellation: (id: string, constellation: number) => void
   emptyText: string
 }) {
   if (characters.length === 0) return <p className="empty-hint">{emptyText}</p>
@@ -183,8 +224,10 @@ function CharacterGrid({
           character={character}
           checked={ownedSet.has(character.id)}
           level={levels[character.id] ?? 90}
+          constellation={constellations[character.id] ?? 0}
           onToggle={onToggle}
           onLevel={onLevel}
+          onConstellation={onConstellation}
         />
       ))}
     </div>
@@ -291,9 +334,13 @@ function matchesFilter(character: Character, filter: StatFilter) {
 }
 
 export default function App() {
-  const [roster, setRoster] = useState<{ owned: string[]; levels: CharacterLevels }>({ owned: [], levels: {} })
+  const [roster, setRoster] = useState<RosterState>(EMPTY_ROSTER)
   const owned = roster.owned
   const levels = roster.levels
+  const constellations = roster.constellations
+  const [savedRosterKey, setSavedRosterKey] = useState('')
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const toolbarRef = useRef<HTMLDivElement | null>(null)
   const [tab, setTab] = useState<TabId>('banners')
   const [query, setQuery] = useState('')
   const [onlyOwned, setOnlyOwned] = useState(false)
@@ -331,7 +378,9 @@ export default function App() {
   useEffect(() => {
     let cancelled = false
     async function loadAccount() {
-      setRoster(loadRoster())
+      const local = loadRoster()
+      setRoster(local)
+      setSavedRosterKey(rosterKey(local))
       try {
         const response = await fetch('/api/auth/session')
         const payload = (await response.json()) as { user?: { email?: string | null } | null }
@@ -341,12 +390,13 @@ export default function App() {
         if (email) {
           const rosterResponse = await fetch('/api/roster')
           if (rosterResponse.ok) {
-            const saved = (await rosterResponse.json()) as { owned?: unknown; levels?: unknown; empty?: boolean }
-            const local = loadRoster()
-            if (saved.empty && (local.owned.length > 0 || Object.keys(local.levels).length > 0)) {
-              setRoster(local)
-            } else {
-              setRoster({ owned: parseOwned(saved.owned), levels: parseLevels(saved.levels) })
+            const saved = (await rosterResponse.json()) as { owned?: unknown; levels?: unknown; constellations?: unknown; empty?: boolean }
+            const next = saved.empty && (local.owned.length > 0 || Object.keys(local.levels).length > 0 || Object.keys(local.constellations).length > 0)
+              ? local
+              : normalizeRoster(saved)
+            if (!cancelled) {
+              setRoster(next)
+              setSavedRosterKey(rosterKey(next))
             }
           }
         }
@@ -363,22 +413,54 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (!authReady) return
-    if (accountEmail) {
-      void fetch('/api/roster', {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ owned, levels }),
-      })
-      return
+    const updateStickyOffsets = () => {
+      const tabs = document.querySelector('.tabs')
+      const tabsHeight = tabs instanceof HTMLElement ? tabs.getBoundingClientRect().height : 58
+      const toolbarHeight = toolbarRef.current?.getBoundingClientRect().height ?? 0
+      document.documentElement.style.setProperty('--tabs-height', `${Math.round(tabsHeight)}px`)
+      document.documentElement.style.setProperty('--toolbar-height', `${Math.round(toolbarHeight)}px`)
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ owned, levels }))
-  }, [accountEmail, authReady, owned, levels])
+    updateStickyOffsets()
+    const observer = new ResizeObserver(updateStickyOffsets)
+    const tabs = document.querySelector('.tabs')
+    if (tabs) observer.observe(tabs)
+    if (toolbarRef.current) observer.observe(toolbarRef.current)
+    window.addEventListener('resize', updateStickyOffsets)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', updateStickyOffsets)
+    }
+  }, [tab, rosterOpen, query])
+
+  const dirty = authReady && rosterKey(roster) !== savedRosterKey
+
+  const saveRoster = async () => {
+    setSaveState('saving')
+    try {
+      if (accountEmail) {
+        const response = await fetch('/api/roster', {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(roster),
+        })
+        if (!response.ok) throw new Error('save failed')
+      } else {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(roster))
+      }
+      setSavedRosterKey(rosterKey(roster))
+      setSaveState('saved')
+    } catch {
+      setSaveState('error')
+    }
+  }
 
   const logout = async () => {
     await fetch('/api/auth/logout', { method: 'POST', headers: { 'content-type': 'application/json' } })
     setAccountEmail(null)
-    setRoster(loadRoster())
+    const local = loadRoster()
+    setRoster(local)
+    setSavedRosterKey(rosterKey(local))
+    setSaveState('idle')
   }
 
   const ownedSet = useMemo(() => new Set(owned), [owned])
@@ -399,13 +481,18 @@ export default function App() {
 
   const stats = useMemo(() => {
     const selected = ownedCharacters
+    const scoped = statFilter.kind === 'rarity'
+      ? selected.filter((character) => character.rarity === statFilter.rarity)
+      : selected
     return {
       total: selected.length,
       fiveStar: selected.filter((character) => character.rarity === 5).length,
       fourStar: selected.filter((character) => character.rarity === 4).length,
       elements: ELEMENTS.map((element) => {
-        const ownedInElement = selected.filter((character) => character.element === element.id)
-        const allInElement = CHARACTERS.filter((character) => character.element === element.id)
+        const ownedInElement = scoped.filter((character) => character.element === element.id)
+        const allInElement = CHARACTERS.filter((character) => (
+          character.element === element.id && (statFilter.kind !== 'rarity' || character.rarity === statFilter.rarity)
+        ))
         return {
           ...element,
           count: ownedInElement.length,
@@ -415,7 +502,7 @@ export default function App() {
         }
       }),
     }
-  }, [ownedCharacters])
+  }, [ownedCharacters, statFilter])
 
   const filteredOwned = useMemo(
     () => ownedCharacters.filter((character) => matchesFilter(character, statFilter)),
@@ -432,6 +519,7 @@ export default function App() {
   )
 
   const setOwned = (next: string[] | ((current: string[]) => string[])) => {
+    setSaveState('idle')
     setRoster((current) => ({
       ...current,
       owned: typeof next === 'function' ? next(current.owned) : next,
@@ -443,9 +531,20 @@ export default function App() {
   }
 
   const setLevel = (id: string, level: number) => {
+    setSaveState('idle')
     setRoster((current) => ({
+      ...current,
       owned: current.owned.includes(id) ? current.owned : [...current.owned, id],
       levels: { ...current.levels, [id]: level },
+    }))
+  }
+
+  const setConstellation = (id: string, constellation: number) => {
+    setSaveState('idle')
+    setRoster((current) => ({
+      ...current,
+      owned: current.owned.includes(id) ? current.owned : [...current.owned, id],
+      constellations: { ...current.constellations, [id]: constellation },
     }))
   }
 
@@ -476,7 +575,7 @@ export default function App() {
   }
 
   return (
-    <div className="page">
+    <div className={dirty || tab === 'roster' || tab === 'mine' ? 'page has-save-dock' : 'page'}>
       <header className="hero">
         <div className="hero-head">
           <p className="eyebrow">原神小助手</p>
@@ -530,7 +629,13 @@ export default function App() {
             </div>
             {mineOpen && (
               <div id="mine-details" className="panel-body">
-                <p>已持有 {ownedCharacters.length} 人，其中五星 {stats.fiveStar}、四星 {stats.fourStar}。点下方角色可以取消持有，也可以改等级。</p>
+                <p>已持有 {ownedCharacters.length} 人，其中五星 {stats.fiveStar}、四星 {stats.fourStar}。点下方角色可以取消持有，也可以改等级和命座。</p>
+                <div className="save-row">
+                  <button type="button" className="primary" onClick={() => void saveRoster()} disabled={saveState === 'saving'}>
+                    {saveState === 'saving' ? '正在保存…' : '保存'}
+                  </button>
+                  <span className="save-status">{saveState === 'saved' && !dirty ? '已保存' : dirty ? '有未保存的更改' : saveState === 'error' ? '没有保存成功' : ''}</span>
+                </div>
                 {ELEMENTS.map((element) => {
                   const group = ownedCharacters.filter((character) => character.element === element.id)
                   if (group.length === 0) return null
@@ -544,8 +649,10 @@ export default function App() {
                         characters={group}
                         ownedSet={ownedSet}
                         levels={levels}
+                        constellations={constellations}
                         onToggle={toggle}
                         onLevel={setLevel}
+                        onConstellation={setConstellation}
                         emptyText="这一元素还没有已选角色。"
                       />
                     </section>
@@ -582,6 +689,7 @@ export default function App() {
               四星 {stats.fourStar}
             </button>
           </div>
+          <div className="stat-switch" key={statFilter.kind === 'rarity' ? `rarity-${statFilter.rarity}` : statFilter.kind === 'element' ? statFilter.element : 'owned'}>
           <div className="element-stat-grid">
             {stats.elements.map((element) => {
               const active = statFilter.kind === 'element' && statFilter.element === element.id
@@ -595,7 +703,13 @@ export default function App() {
                 >
                   <strong style={{ color: element.color }}>{element.name}</strong>
                   <span>{element.count} / {element.total}</span>
-                  <small>五星 {element.fiveStar} · 其他 {element.other}</small>
+                  <small>
+                    {statFilter.kind === 'rarity' && statFilter.rarity === 5
+                      ? `五星 ${element.count}`
+                      : statFilter.kind === 'rarity' && statFilter.rarity === 4
+                        ? `四星 ${element.count}`
+                        : `五星 ${element.fiveStar} · 其他 ${element.other}`}
+                  </small>
                 </button>
               )
             })}
@@ -612,8 +726,10 @@ export default function App() {
                 characters={filteredFiveStar}
                 ownedSet={ownedSet}
                 levels={levels}
+                constellations={constellations}
                 onToggle={toggle}
                 onLevel={setLevel}
+                onConstellation={setConstellation}
                 emptyText="这一项还没有已选的五星角色。"
               />
             </section>
@@ -626,11 +742,14 @@ export default function App() {
                 characters={filteredOthers}
                 ownedSet={ownedSet}
                 levels={levels}
+                constellations={constellations}
                 onToggle={toggle}
                 onLevel={setLevel}
+                onConstellation={setConstellation}
                 emptyText="这一项还没有已选的其他角色。"
               />
             </section>
+          </div>
           </div>
         </section>
         </>
@@ -644,7 +763,7 @@ export default function App() {
             </div>
             {rosterOpen && (
               <div id="roster-details" className="panel-body">
-                <div className="toolbar">
+                <div className="toolbar roster-toolbar" ref={toolbarRef}>
                   <input
                     value={query}
                     onChange={(event) => {
@@ -678,6 +797,10 @@ export default function App() {
                     剧诗使用开幕试用
                   </label>
                   <button type="button" className="ghost" onClick={() => setOwned([])}>清空</button>
+                  <button type="button" className="primary save-inline" onClick={() => void saveRoster()} disabled={saveState === 'saving'}>
+                    {saveState === 'saving' ? '正在保存…' : '保存'}
+                  </button>
+                  <span className="save-status">{saveState === 'saved' && !dirty ? '已保存' : dirty ? '有未保存的更改' : saveState === 'error' ? '没有保存成功' : ''}</span>
                 </div>
 
                 {ELEMENTS.map((element) => {
@@ -689,7 +812,7 @@ export default function App() {
                   const open = elementOpen[element.id]
                   if (group.length === 0) return null
                   return (
-                    <section key={element.id} className="element-block">
+                    <section key={element.id} className="element-block roster-element">
                       <header>
                         <h3 style={{ color: element.color }}>{element.name}元素</h3>
                         <span>{selectedCount} / {allIds.length}</span>
@@ -708,8 +831,10 @@ export default function App() {
                             characters={group}
                             ownedSet={ownedSet}
                             levels={levels}
+                            constellations={constellations}
                             onToggle={toggle}
                             onLevel={setLevel}
+                            onConstellation={setConstellation}
                             emptyText="没有符合条件的角色。"
                           />
                         </div>
@@ -975,6 +1100,15 @@ export default function App() {
             </article>
           )}
         </>
+      )}
+
+      {(tab === 'roster' || tab === 'mine' || dirty) && (
+        <div className="save-dock">
+          <span className="save-status">{saveState === 'saved' && !dirty ? '已保存' : dirty ? '有未保存的更改' : saveState === 'error' ? '没有保存成功' : '选好后点保存'}</span>
+          <button type="button" className="primary" onClick={() => void saveRoster()} disabled={saveState === 'saving'}>
+            {saveState === 'saving' ? '正在保存…' : '保存'}
+          </button>
+        </div>
       )}
     </div>
   )
